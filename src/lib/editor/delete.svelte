@@ -12,8 +12,7 @@
 
 <button
   type="button"
-  class="btn-soft-eqmd text-danger"
-  style="position: absolute; top: 0; right: 0;"
+  class="icon-btn is-danger"
   aria-label="Remove item"
   title="Remove item"
   onclick={() => deleteCard(type, index)}

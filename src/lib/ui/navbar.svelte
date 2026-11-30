@@ -3,8 +3,9 @@
   import { page } from "$app/state";
   import { goto } from "$app/navigation";
   import { generatePDF } from "$lib/utils";
-  import Viewscale from "./viewscale.svelte";
+  import FigIcon from "./fig-icon.svelte";
   import { demoState, ui } from "$lib/state/index.svelte";
+  import { session } from "$lib/state/layout.svelte";
 
   let theme = $state("light");
 
@@ -41,203 +42,200 @@
   const currentTemplate = $derived(page.url.searchParams.get("theme") || "default");
 </script>
 
-<nav
-  style="
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    padding: 0 1rem;
-    height: 52px;
-    background: var(--panel-bg);
-    border-bottom: 1px solid var(--border);
+<nav class="topbar" aria-label="Main">
+  <!-- Left: logo, template picker, gallery -->
+  <div class="topbar-left">
+    <a href="/" class="brand" aria-label="cv-maker home">
+      <span class="brand-mark"><FigIcon name="logo" /></span>
+      <span class="brand-name">cv-maker</span>
+    </a>
+
+    {#if isHome}
+      <label class="chip select-chip">
+        <span class="sr-only">Select resume template</span>
+        <select value={currentTemplate} onchange={handleTemplateChange}>
+          <option value="default">Default</option>
+          <option value="minimal">Minimal</option>
+          <option value="tile">Tile</option>
+        </select>
+        <FigIcon name="caret-down" class="select-caret" />
+      </label>
+    {/if}
+
+    <a href="/templates" class="nav-link hide-on-mobile" aria-current={isHome ? undefined : "page"}>Gallery</a>
+  </div>
+
+  <!-- Center: Split / Tabbed -->
+  <div class="topbar-center hide-on-mobile">
+    {#if isHome}
+      <div class="seg" role="group" aria-label="Layout">
+        {#each [
+          { value: "split", icon: "split", label: "Split" },
+          { value: "tab", icon: "tabbed", label: "Tabbed" },
+        ] as const as m}
+          <button
+            type="button"
+            class="seg-btn"
+            aria-label="{m.label} mode"
+            aria-pressed={ui.mode === m.value}
+            onclick={() => setMode(m.value)}
+          >
+            <FigIcon name={m.icon} />
+            <span>{m.label}</span>
+          </button>
+        {/each}
+      </div>
+    {/if}
+  </div>
+
+  <!-- Right: zoom, demo, theme, export -->
+  <div class="topbar-right">
+    {#if isHome}
+      <button
+        type="button"
+        class="chip hide-on-mobile"
+        title="Preview zoom: click to reset to 100%"
+        aria-label="Preview zoom {ui.viewScale}%. Reset to 100%"
+        onclick={() => (ui.viewScale = 100)}
+      >
+        <FigIcon name="zoom" />
+        <span class="tabular">{ui.viewScale}%</span>
+      </button>
+
+      <button
+        type="button"
+        class="chip hide-on-mobile"
+        aria-expanded={session.drawer}
+        aria-controls="customize-panel"
+        title="Customize typography, spacing and page breaks"
+        onclick={() => (session.drawer = !session.drawer)}
+      >
+        <FigIcon name="sliders" />
+        <span class="customize-label">Customize</span>
+      </button>
+
+      <label for="demoswitch" class="chip chip-toggle hide-on-mobile" title="Fill the editor with demo content">
+        <input type="checkbox" id="demoswitch" checked={true} onchange={handleDemo} />
+        <span class="chip-dot"></span>
+        Demo
+      </label>
+    {/if}
+
+    <button
+      type="button"
+      onclick={toggleTheme}
+      aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+      title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+      class="chip chip-icon"
+    >
+      {#if theme === "dark"}
+        <FigIcon name="moon" />
+      {:else}
+        <i class="i-tabler:sun"></i>
+      {/if}
+    </button>
+
+    {#if isHome}
+      <button type="button" onclick={generatePDF} class="btn-solid">
+        <FigIcon name="download" />
+        <span>Export PDF</span>
+      </button>
+    {/if}
+  </div>
+</nav>
+
+<style>
+  .topbar {
     position: sticky;
     top: 0;
     z-index: 50;
-    overflow: hidden;
-  "
->
-  <!-- Logo -->
-  <a
-    href="/"
-    style="
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-      text-decoration: none;
-      color: var(--fg);
-      font-weight: 700;
-      font-size: 0.9375rem;
-      letter-spacing: -0.02em;
-      flex-shrink: 0;
-    "
-    aria-label="cv-maker home"
-  >
-    <span
-      style="
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        width: 28px;
-        height: 28px;
-        background: var(--accent);
-        border-radius: 7px;
-        flex-shrink: 0;
-      "
-    >
-      <i class="i-icon-park-solid:flashlamp" style="color: var(--accent-fg); font-size: 0.9rem;"></i>
-    </span>
-    <span>cv-maker</span>
-  </a>
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 16px;
+    height: var(--topbar-h);
+    padding: 0 24px;
+    box-sizing: border-box;
+    background: var(--topbar-bg);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+  .topbar-left,
+  .topbar-right { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .topbar-left { gap: 16px; }
+  .topbar-right { justify-content: flex-end; }
 
-  {#if isHome}
-    <!-- Template picker -->
-    <select
-      aria-label="Select resume template"
-      value={currentTemplate}
-      onchange={handleTemplateChange}
-      class="input"
-      style="
-        width: auto;
-        min-width: 108px;
-        height: 34px;
-        padding: 0 0.625rem;
-        font-size: 0.8125rem;
-        flex-shrink: 0;
-      "
-    >
-      <option value="default">Default</option>
-      <option value="minimal">Minimal</option>
-      <option value="tile">Tile</option>
-    </select>
-  {/if}
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--fg);
+    text-decoration: none;
+    flex: none;
+  }
+  .brand-mark {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    box-sizing: border-box;
+    background: var(--surface-1);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--fg);
+  }
+  .brand-name { font: 400 24px/32px var(--font-serif); }
 
-  <!-- Templates gallery link -->
-  <a
-    href="/templates"
-    class="hide-on-mobile"
-    style="
-      font-size: 0.8125rem;
-      color: var(--muted-fg);
-      text-decoration: none;
-      padding: 0.3125rem 0.5rem;
-      border-radius: 6px;
-      transition: color 150ms ease, background 150ms ease;
-      flex-shrink: 0;
-    "
-    onmouseenter={(e) => {
-      (e.currentTarget as HTMLElement).style.color = "var(--fg)";
-      (e.currentTarget as HTMLElement).style.background = "var(--input)";
-    }}
-    onmouseleave={(e) => {
-      (e.currentTarget as HTMLElement).style.color = "var(--muted-fg)";
-      (e.currentTarget as HTMLElement).style.background = "transparent";
-    }}
-  >Gallery</a>
+  .nav-link {
+    padding: 4px 10px;
+    border-radius: var(--radius);
+    color: var(--muted-fg);
+    font: 400 12px/18px var(--font-mono);
+    text-decoration: none;
+    transition: color var(--t), background var(--t);
+  }
+  .nav-link:hover,
+  .nav-link[aria-current="page"] { color: var(--fg); }
+  .nav-link:hover { background: var(--hover-bg); }
 
-  <div style="flex: 1; min-width: 0;"></div>
+  .select-chip { position: relative; padding-right: 11px; cursor: pointer; color: var(--fg); }
+  .select-chip select {
+    appearance: none;
+    -webkit-appearance: none;
+    background: transparent;
+    color: inherit;
+    border: 0;
+    outline: none;
+    padding: 0 14px 0 0;
+    font: inherit;
+    cursor: pointer;
+  }
+  .select-chip select option { background: var(--surface-1); color: var(--fg); }
+  .select-chip :global(.select-caret) {
+    position: absolute;
+    right: 11px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted-fg);
+    pointer-events: none;
+  }
+  .select-chip:has(select:focus-visible) { outline: 2px solid var(--fg); outline-offset: 2px; }
 
-  {#if isHome}
-    <!-- View scale slider (desktop) -->
-    <div class="hide-on-mobile">
-      <Viewscale />
-    </div>
+  .tabular { font-variant-numeric: tabular-nums; }
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  }
 
-    <!-- Demo toggle (desktop) -->
-    <label
-      for="demoswitch"
-      class="hide-on-mobile"
-      style="
-        display: flex;
-        align-items: center;
-        gap: 0.375rem;
-        font-size: 0.8125rem;
-        color: var(--muted-fg);
-        cursor: pointer;
-        flex-shrink: 0;
-        padding: 0 0.25rem;
-        margin: 0;
-      "
-    >
-      <input
-        type="checkbox"
-        id="demoswitch"
-        checked={true}
-        onchange={handleDemo}
-        style="accent-color: var(--accent); width: 14px; height: 14px; cursor: pointer;"
-      />
-      Demo
-    </label>
+  @media (max-width: 1180px) {
+    .customize-label { display: none; }
+  }
 
-    <!-- Split / Tab mode switcher (desktop) -->
-    <div
-      class="hide-on-mobile"
-      style="
-        display: flex;
-        align-items: center;
-        gap: 0.125rem;
-        background: var(--input);
-        border: 1px solid var(--border);
-        border-radius: 9px;
-        padding: 0.1875rem;
-        flex-shrink: 0;
-      "
-    >
-      {#each [
-        { value: "split", icon: "i-material-symbols:splitscreen-left", label: "Split" },
-        { value: "tab", icon: "i-gravity-ui:layout-tabs", label: "Tabbed" },
-      ] as m}
-        <button
-          type="button"
-          aria-label="{m.label} mode"
-          onclick={() => setMode(m.value)}
-          style="
-            display: flex;
-            align-items: center;
-            gap: 0.3rem;
-            padding: 0.3125rem 0.625rem;
-            border: none;
-            border-radius: 7px;
-            font-size: 0.8125rem;
-            font-weight: 500;
-            font-family: inherit;
-            cursor: pointer;
-            transition: background 150ms ease, color 150ms ease;
-            background: {ui.mode === m.value ? 'var(--panel-bg)' : 'transparent'};
-            color: {ui.mode === m.value ? 'var(--accent)' : 'var(--muted-fg)'};
-            box-shadow: {ui.mode === m.value ? '0 1px 3px rgba(0,0,0,0.08)' : 'none'};
-          "
-        >
-          <i class={m.icon}></i>
-          <span>{m.label}</span>
-        </button>
-      {/each}
-    </div>
-
-    <!-- Export PDF -->
-    <button
-      type="button"
-      onclick={generatePDF}
-      class="btn-primary"
-      style="height: 34px; min-height: 34px; padding: 0 0.875rem; font-size: 0.8125rem; flex-shrink: 0;"
-    >
-      <i class="i-tabler:download" style="font-size: 0.9rem;"></i>
-      <span>Export PDF</span>
-    </button>
-  {/if}
-
-  <!-- Theme toggle -->
-  <button
-    type="button"
-    onclick={toggleTheme}
-    aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-    title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-    class="btn-soft-eqlg"
-    style="width: 34px; height: 34px; min-width: 34px;"
-  >
-    {#if theme === "dark"}
-      <i class="i-line-md:sun-rising-twotone-loop"></i>
-    {:else}
-      <i class="i-line-md:moon-twotone-loop"></i>
-    {/if}
-  </button>
-</nav>
+  @media (max-width: 767px) {
+    .topbar { grid-template-columns: 1fr auto; padding: 0 12px; gap: 8px; }
+    .topbar-left { gap: 8px; }
+    .brand-name { display: none; }
+  }
+</style>
