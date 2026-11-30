@@ -1615,7 +1615,10 @@ function Ui($$renderer, $$props) {
       let canvasEl = null;
       let wrapEl = null;
       const effectiveMode = derived(() => ui.mode);
-      prevent_snippet_stringification(tabs);
+      prevent_snippet_stringification(
+        // Sync @page margins with Customize spacing so every printed page has identical margins.
+        tabs
+      );
       function tabs($$renderer3, compact) {
         validate_snippet_args($$renderer3);
         $$renderer3.push(`<!--[-->`);
@@ -1626,15 +1629,15 @@ function Ui($$renderer, $$props) {
         for (let $$index = 0, $$length = each_array.length; $$index < $$length; $$index++) {
           let tab = each_array[$$index];
           $$renderer3.push(`<button type="button"${attr_class("seg-btn svelte-wyi3oq", void 0, { "tab-fill": compact })}${attr("aria-pressed", mobileTab === tab.id)}>`);
-          push_element($$renderer3, "button", 44, 4);
+          push_element($$renderer3, "button", 56, 4);
           if (tab.id === "edit") {
             $$renderer3.push(`<!--[0--><i class="i-fa-regular:edit">`);
-            push_element($$renderer3, "i", 51, 29);
+            push_element($$renderer3, "i", 63, 29);
             $$renderer3.push(`</i>`);
             pop_element();
           } else {
             $$renderer3.push(`<!--[-1--><i class="i-fluent:eye-28-regular">`);
-            push_element($$renderer3, "i", 51, 69);
+            push_element($$renderer3, "i", 63, 69);
             $$renderer3.push(`</i>`);
             pop_element();
           }
@@ -1644,13 +1647,13 @@ function Ui($$renderer, $$props) {
         $$renderer3.push(`<!--]-->`);
       }
       if (effectiveMode() === "split") {
-        $$renderer2.push(`<!--[0--><div style="display: grid; grid-template-columns: minmax(360px, var(--panel-w)) minmax(0, 1fr); height: calc(100dvh - var(--topbar-h)); overflow: hidden;">`);
-        push_element($$renderer2, "div", 59, 2);
+        $$renderer2.push(`<!--[0--><div class="workspace-split" style="display: grid; grid-template-columns: minmax(360px, var(--panel-w)) minmax(0, 1fr); height: calc(100dvh - var(--topbar-h)); overflow: hidden;">`);
+        push_element($$renderer2, "div", 71, 2);
         $$renderer2.push(`<aside class="panel" style="height: 100%;" aria-label="Editor">`);
-        push_element($$renderer2, "aside", 68, 4);
+        push_element($$renderer2, "aside", 81, 4);
         Panel_header($$renderer2);
         $$renderer2.push(`<!----> <div class="scrollbar" style="flex: 1; min-height: 0; overflow-y: auto;">`);
-        push_element($$renderer2, "div", 70, 6);
+        push_element($$renderer2, "div", 83, 6);
         Editor($$renderer2);
         $$renderer2.push(`<!----></div>`);
         pop_element();
@@ -1659,11 +1662,11 @@ function Ui($$renderer, $$props) {
         $$renderer2.push(`<!----></aside>`);
         pop_element();
         $$renderer2.push(` <div${attr_class("canvas-wrap", void 0, { "drawer-open": session.drawer })}>`);
-        push_element($$renderer2, "div", 77, 4);
+        push_element($$renderer2, "div", 90, 4);
         $$renderer2.push(`<div class="canvas scrollbar">`);
-        push_element($$renderer2, "div", 78, 6);
+        push_element($$renderer2, "div", 91, 6);
         $$renderer2.push(`<div class="doc" id="resume"${attr("data-avoid-split", layout.avoidSplit)}${attr_style(`scale: ${stringify(ui.viewScale / 100)}; ${stringify(docStyle())}`)}>`);
-        push_element($$renderer2, "div", 79, 8);
+        push_element($$renderer2, "div", 92, 8);
         children?.($$renderer2);
         $$renderer2.push(`<!----></div>`);
         pop_element();
@@ -1678,13 +1681,13 @@ function Ui($$renderer, $$props) {
         $$renderer2.push(`</div>`);
         pop_element();
       } else {
-        $$renderer2.push(`<!--[-1--><div${attr_style(` min-height: calc(100dvh - var(--topbar-h)); background: var(--page-bg); padding-bottom: ${"0"}; `)}>`);
-        push_element($$renderer2, "div", 95, 2);
+        $$renderer2.push(`<!--[-1--><div class="workspace-tab"${attr_style(` min-height: calc(100dvh - var(--topbar-h)); background: var(--page-bg); padding-bottom: ${"0"}; `)}>`);
+        push_element($$renderer2, "div", 108, 2);
         {
-          $$renderer2.push(`<!--[0--><div style="display: flex; justify-content: center; padding: 16px 16px 0;">`);
-          push_element($$renderer2, "div", 104, 6);
+          $$renderer2.push(`<!--[0--><div class="no-print" style="display: flex; justify-content: center; padding: 16px 16px 0;">`);
+          push_element($$renderer2, "div", 118, 6);
           $$renderer2.push(`<div class="seg" role="group" aria-label="View">`);
-          push_element($$renderer2, "div", 105, 8);
+          push_element($$renderer2, "div", 119, 8);
           tabs($$renderer2, false);
           $$renderer2.push(`<!----></div>`);
           pop_element();
@@ -1694,14 +1697,34 @@ function Ui($$renderer, $$props) {
         $$renderer2.push(`<!--]--> `);
         {
           $$renderer2.push(`<!--[0--><div class="panel" style="max-width: 720px; margin: 16px auto; border: 1px solid var(--border); border-radius: var(--radius-card); overflow: clip;">`);
-          push_element($$renderer2, "div", 112, 6);
+          push_element($$renderer2, "div", 126, 6);
           Panel_header($$renderer2);
           $$renderer2.push(`<!----> `);
           Editor($$renderer2);
           $$renderer2.push(`<!----></div>`);
           pop_element();
         }
+        $$renderer2.push(`<!--]--> <div${attr_class("canvas-wrap svelte-wyi3oq", void 0, {
+          "tab-hidden": mobileTab !== "preview",
+          "drawer-open": session.drawer
+        })}${attr_style(`min-height: calc(100dvh - var(--topbar-h) - ${"64px"}); margin-top: ${"16px"};`)}>`);
+        push_element($$renderer2, "div", 132, 4);
+        $$renderer2.push(`<div class="canvas scrollbar" style="padding: 16px 16px 96px;">`);
+        push_element($$renderer2, "div", 139, 6);
+        $$renderer2.push(`<div class="doc" id="resume"${attr("data-avoid-split", layout.avoidSplit)}${attr_style(`scale: ${stringify(ui.viewScale / 100)}; transform-origin: top center; ${stringify(docStyle())}`)}>`);
+        push_element($$renderer2, "div", 140, 8);
+        children?.($$renderer2);
+        $$renderer2.push(`<!----></div>`);
+        pop_element();
+        $$renderer2.push(`</div>`);
+        pop_element();
+        $$renderer2.push(` `);
+        {
+          $$renderer2.push("<!--[-1-->");
+        }
         $$renderer2.push(`<!--]--></div>`);
+        pop_element();
+        $$renderer2.push(`</div>`);
         pop_element();
         $$renderer2.push(` `);
         {

@@ -34,6 +34,18 @@
   });
 
   const effectiveMode = $derived(isMobile ? "tab" : ui.mode);
+
+  // Sync @page margins with Customize spacing so every printed page has identical margins.
+  $effect(() => {
+    const { mt, mr, mb, ml } = layout.spacing;
+    let styleEl = document.getElementById("cv-print-page") as HTMLStyleElement | null;
+    if (!styleEl) {
+      styleEl = document.createElement("style");
+      styleEl.id = "cv-print-page";
+      document.head.appendChild(styleEl);
+    }
+    styleEl.textContent = `@media print { @page { size: A4 portrait; margin: ${mt}mm ${mr}mm ${mb}mm ${ml}mm; } }`;
+  });
 </script>
 
 {#snippet tabs(compact: boolean)}
@@ -57,6 +69,7 @@
 {#if effectiveMode === "split"}
   <!-- ── Desktop split view ───────────────────────────────── -->
   <div
+    class="workspace-split"
     style="
       display: grid;
       grid-template-columns: minmax(360px, var(--panel-w)) minmax(0, 1fr);
@@ -93,6 +106,7 @@
 {:else}
   <!-- ── Single-column / mobile view ──────────────────────── -->
   <div
+    class="workspace-tab"
     style="
       min-height: calc(100dvh - var(--topbar-h));
       background: var(--page-bg);
@@ -101,7 +115,7 @@
   >
     <!-- Desktop tabbed mode: top switcher -->
     {#if !isMobile}
-      <div style="display: flex; justify-content: center; padding: 16px 16px 0;">
+      <div class="no-print" style="display: flex; justify-content: center; padding: 16px 16px 0;">
         <div class="seg" role="group" aria-label="View">
           {@render tabs(false)}
         </div>
@@ -113,35 +127,37 @@
         <PanelHeader />
         <Editor />
       </div>
-    {:else}
-      <div
-        class="canvas-wrap"
-        class:drawer-open={session.drawer && !isMobile}
-        bind:this={wrapEl}
-        style="min-height: calc(100dvh - var(--topbar-h) - {isMobile ? '72px' : '64px'}); margin-top: {isMobile ? '0' : '16px'};"
-      >
-        <div class="canvas scrollbar" style="padding: 16px 16px 96px;" bind:this={canvasEl}>
-          <div
-            class="doc"
-            id="resume"
-            use:measurePaper
-            data-avoid-split={layout.avoidSplit}
-            style="scale: {isMobile ? 0.45 : ui.viewScale / 100}; transform-origin: top center; {docStyle()}"
-          >
-            {@render children?.()}
-          </div>
-        </div>
-        {#if !isMobile}
-          <PreviewEditor canvas={canvasEl} wrap={wrapEl} scale={ui.viewScale / 100} />
-          <CanvasControls canvas={canvasEl} />
-        {/if}
-      </div>
     {/if}
+
+    <div
+      class="canvas-wrap"
+      class:tab-hidden={mobileTab !== "preview"}
+      class:drawer-open={session.drawer && !isMobile}
+      bind:this={wrapEl}
+      style="min-height: calc(100dvh - var(--topbar-h) - {isMobile ? '72px' : '64px'}); margin-top: {isMobile ? '0' : '16px'};"
+    >
+      <div class="canvas scrollbar" style="padding: 16px 16px 96px;" bind:this={canvasEl}>
+        <div
+          class="doc"
+          id="resume"
+          use:measurePaper
+          data-avoid-split={layout.avoidSplit}
+          style="scale: {isMobile ? 0.45 : ui.viewScale / 100}; transform-origin: top center; {docStyle()}"
+        >
+          {@render children?.()}
+        </div>
+      </div>
+      {#if !isMobile && mobileTab === "preview"}
+        <PreviewEditor canvas={canvasEl} wrap={wrapEl} scale={ui.viewScale / 100} />
+        <CanvasControls canvas={canvasEl} />
+      {/if}
+    </div>
   </div>
 
   <!-- Mobile bottom segmented control -->
   {#if isMobile}
     <div
+      class="no-print"
       style="
         position: fixed;
         bottom: 0;
@@ -166,4 +182,5 @@
 
 <style>
   .tab-fill { flex: 1; justify-content: center; min-height: 36px; }
+  .tab-hidden { display: none; }
 </style>

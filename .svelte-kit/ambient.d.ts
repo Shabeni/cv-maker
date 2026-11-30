@@ -69,9 +69,9 @@ declare module '$env/static/private' {
 	export const FIGARO_STORAGE_METRICS_VERSION: string;
 	export const CLAUDE_BIN_DIRS: string;
 	export const SANDBOXD_IDLE_SHUTDOWN_SECONDS: string;
+	export const SANDBOXD_MEMORY_PRESSURE_KILL_JSON: string;
 	export const npm_config_global_prefix: string;
 	export const FIGMA_AGENT_GIT_CHAT_FEATURE_TYPE: string;
-	export const OLDPWD: string;
 	export const CLOUDFLARE_LOCATION: string;
 	export const CHROMIUM_PATH: string;
 	export const COLOR: string;
@@ -94,6 +94,7 @@ declare module '$env/static/private' {
 	export const MCP_PROXY_AUTH_TOKEN: string;
 	export const FIGMA_CHAT_FEATURE_TYPE: string;
 	export const DD_LOG_LEVEL: string;
+	export const FIGMA_CURRENT_MESSAGE_ATTACHMENT_IDS_BASE64: string;
 	export const NAMESPACE: string;
 	export const SANDBOXD_CHILD_UID: string;
 	export const FIGMA_CLI_TOOL_EXECUTION_EVENTS: string;
@@ -111,18 +112,17 @@ declare module '$env/static/private' {
 	export const SANDBOXD_CREATE_CGROUPS: string;
 	export const CLOUDFLARE_COUNTRY_A2: string;
 	export const DD_AGENT_PORT: string;
+	export const GH_TOKEN: string;
+	export const SHLVL: string;
+	export const ACTIVE_WORKSPACE: string;
+	export const npm_config_prefix: string;
 	export const npm_execpath: string;
 	export const OTEL_RESOURCE_ATTRIBUTES: string;
 	export const FIGMA_CLI_SESSION_ID: string;
 	export const SSL_CERT_FILE: string;
 	export const MAKE_IFRAME_INIT_SCRIPT_URL: string;
-	export const SANDBOXD_MEMORY_PRESSURE_KILL_JSON: string;
-	export const DD_INSTRUMENTATION_TELEMETRY_ENABLED: string;
 	export const DD_HOSTNAME: string;
-	export const GH_TOKEN: string;
-	export const SHLVL: string;
-	export const ACTIVE_WORKSPACE: string;
-	export const npm_config_prefix: string;
+	export const DD_INSTRUMENTATION_TELEMETRY_ENABLED: string;
 	export const FIGMA_CONTENT_API_ACCESS_KEY: string;
 	export const DD_APM_ENABLED: string;
 	export const FIGARO_TOOL_CALL_ID: string;
@@ -187,7 +187,6 @@ declare module '$env/static/private' {
 	export const NODE_EXTRA_CA_CERTS: string;
 	export const ANTHROPIC_AUTH_TOKEN: string;
 	export const npm_package_version: string;
-	export const ANTHROPIC_MODEL: string;
 	export const npm_lifecycle_event: string;
 	export const ALLOWED_HOSTS: string;
 	export const DD_OTLP_CONFIG_RECEIVER_PROTOCOLS_HTTP_ENDPOINT: string;
@@ -203,9 +202,9 @@ declare module '$env/static/private' {
 	export const npm_package_name: string;
 	export const SANDBOXD_LOCAL_API_URL: string;
 	export const DD_SITE: string;
-	export const DD_LOGS_ENABLED: string;
 	export const _: string;
 	export const SANDBOXD_MAX_LIFETIME_SECONDS: string;
+	export const DD_LOGS_ENABLED: string;
 	export const SANDBOXD_CHILD_GID: string;
 }
 
@@ -324,9 +323,9 @@ declare module '$env/dynamic/private' {
 		FIGARO_STORAGE_METRICS_VERSION: string;
 		CLAUDE_BIN_DIRS: string;
 		SANDBOXD_IDLE_SHUTDOWN_SECONDS: string;
+		SANDBOXD_MEMORY_PRESSURE_KILL_JSON: string;
 		npm_config_global_prefix: string;
 		FIGMA_AGENT_GIT_CHAT_FEATURE_TYPE: string;
-		OLDPWD: string;
 		CLOUDFLARE_LOCATION: string;
 		CHROMIUM_PATH: string;
 		COLOR: string;
@@ -349,6 +348,7 @@ declare module '$env/dynamic/private' {
 		MCP_PROXY_AUTH_TOKEN: string;
 		FIGMA_CHAT_FEATURE_TYPE: string;
 		DD_LOG_LEVEL: string;
+		FIGMA_CURRENT_MESSAGE_ATTACHMENT_IDS_BASE64: string;
 		NAMESPACE: string;
 		SANDBOXD_CHILD_UID: string;
 		FIGMA_CLI_TOOL_EXECUTION_EVENTS: string;
@@ -366,18 +366,17 @@ declare module '$env/dynamic/private' {
 		SANDBOXD_CREATE_CGROUPS: string;
 		CLOUDFLARE_COUNTRY_A2: string;
 		DD_AGENT_PORT: string;
+		GH_TOKEN: string;
+		SHLVL: string;
+		ACTIVE_WORKSPACE: string;
+		npm_config_prefix: string;
 		npm_execpath: string;
 		OTEL_RESOURCE_ATTRIBUTES: string;
 		FIGMA_CLI_SESSION_ID: string;
 		SSL_CERT_FILE: string;
 		MAKE_IFRAME_INIT_SCRIPT_URL: string;
-		SANDBOXD_MEMORY_PRESSURE_KILL_JSON: string;
-		DD_INSTRUMENTATION_TELEMETRY_ENABLED: string;
 		DD_HOSTNAME: string;
-		GH_TOKEN: string;
-		SHLVL: string;
-		ACTIVE_WORKSPACE: string;
-		npm_config_prefix: string;
+		DD_INSTRUMENTATION_TELEMETRY_ENABLED: string;
 		FIGMA_CONTENT_API_ACCESS_KEY: string;
 		DD_APM_ENABLED: string;
 		FIGARO_TOOL_CALL_ID: string;
@@ -442,7 +441,6 @@ declare module '$env/dynamic/private' {
 		NODE_EXTRA_CA_CERTS: string;
 		ANTHROPIC_AUTH_TOKEN: string;
 		npm_package_version: string;
-		ANTHROPIC_MODEL: string;
 		npm_lifecycle_event: string;
 		ALLOWED_HOSTS: string;
 		DD_OTLP_CONFIG_RECEIVER_PROTOCOLS_HTTP_ENDPOINT: string;
@@ -458,9 +456,9 @@ declare module '$env/dynamic/private' {
 		npm_package_name: string;
 		SANDBOXD_LOCAL_API_URL: string;
 		DD_SITE: string;
-		DD_LOGS_ENABLED: string;
 		_: string;
 		SANDBOXD_MAX_LIFETIME_SECONDS: string;
+		DD_LOGS_ENABLED: string;
 		SANDBOXD_CHILD_GID: string;
 		[key: `PUBLIC_${string}`]: undefined;
 		[key: `${string}`]: string | undefined;

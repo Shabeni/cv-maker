@@ -724,34 +724,132 @@ input[type="checkbox"] { accent-color: var(--fg); cursor: pointer; }
 
 /* ── Print ───────────────────────────────────────────────── */
 @media print {
-  @page { margin: 0; }
-
-  html { background: #ffffff; }
-
-  body {
-    overflow: visible !important;
-    print-color-adjust: exact;
-    -webkit-print-color-adjust: exact;
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
   }
 
-  body * { visibility: hidden; }
-
-  #resume, #resume * { visibility: visible; }
-  /* Global "avoid splitting entries across pages" toggle (on by default). */
-  #resume[data-avoid-split="true"], #resume[data-avoid-split="true"] * { break-inside: avoid; }
-  /* Per-section "start on new page" toggle. */
-  #resume [data-page-break="true"] { break-before: page; }
-  .no-print, .edit-chrome { display: none !important; }
-
-  #resume {
-    scale: 1 !important;
-    position: absolute;
-    left: 0; top: 0;
-    box-shadow: none;
-    border-radius: 0;
-    width: 100%; height: 100%;
+  html,
+  html.dark,
+  body {
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
     background: #ffffff !important;
     color: #14141a !important;
+    color-scheme: light !important;
+    print-color-adjust: exact !important;
+    -webkit-print-color-adjust: exact !important;
+  }
+
+  /* Remove all app chrome from layout so it consumes zero space and never shifts #resume */
+  .topbar,
+  .panel,
+  .drawer,
+  .pill,
+  .edit-layer,
+  .dialog-scrim,
+  .menu,
+  .no-print,
+  .edit-chrome {
+    display: none !important;
+  }
+
+  /* Flatten split-screen grid, scroll containers, drawer offsets, and hidden tab wrapper */
+  .workspace-split,
+  .workspace-tab,
+  .canvas-wrap,
+  .canvas-wrap.drawer-open,
+  .canvas-wrap.tab-hidden,
+  .canvas,
+  .canvas-wrap.drawer-open .canvas {
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    max-width: none !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    transform: none !important;
+  }
+
+  /* Flow #resume naturally across pages; @page supplies consistent margins on every page */
+  #resume,
+  .doc#resume {
+    display: block !important;
+    position: static !important;
+    left: auto !important;
+    top: auto !important;
+    scale: none !important;
+    transform: none !important;
+    transition: none !important;
+    width: 100% !important;
+    max-width: none !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+    color: var(--ink-1) !important;
+  }
+
+  #resume > .cv {
+    min-height: calc(297mm - var(--pad-t, 12mm) - var(--pad-b, 12mm) - 1mm);
+  }
+
+  /* Keep mask icons, dots, and borders visible even if background graphics are disabled */
+  #resume,
+  #resume * {
+    print-color-adjust: exact !important;
+    -webkit-print-color-adjust: exact !important;
+  }
+
+  /* Keep headings attached to their section content */
+  #resume :is(h1, h2, h3, h4, .cv-h, .cv-header, hr) {
+    break-after: avoid;
+    page-break-after: avoid;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  /* Global "avoid splitting entries across pages" toggle (scoped to individual entries/items) */
+  #resume[data-avoid-split="true"] :is(
+    .cv-entry,
+    .cv-line,
+    .cv-project,
+    .cv-skill,
+    .cv-footer,
+    .education-entry,
+    .tile .brd-fg,
+    [data-block^="entry:"],
+    [data-block^="project:"],
+    [data-block^="skill:"],
+    [data-block^="bullet:"],
+    li
+  ) {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  /* Per-section "start on new page" toggle */
+  #resume [data-page-break="true"] {
+    break-before: page;
+    page-break-before: always;
   }
 }
 
