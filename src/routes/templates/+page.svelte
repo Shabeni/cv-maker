@@ -5,7 +5,7 @@
   import Tile from "$lib/templates/tile.svelte";
 
   const list = [
-    { name: "default", label: "Default", desc: "Balanced two-tone header with section icons", component: Default },
+    { name: "default", label: "Default", desc: "Serif header, mono section rules and hairline skill chips", component: Default },
     { name: "minimal", label: "Minimal", desc: "Clean typographic layout with hairline rules", component: Minimal },
     { name: "tile", label: "Tile", desc: "Structured two-column editorial grid", component: Tile },
   ];

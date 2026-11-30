@@ -19,6 +19,10 @@ export default defineConfig({
   theme: {
     colors: {
       /* ── Core surfaces ── */
+      "surface-0": "var(--surface-0)",
+      "surface-1": "var(--surface-1)",
+      "surface-2": "var(--surface-2)",
+      "surface-3": "var(--surface-3)",
       fg:       "var(--fg)",
       bg:       "var(--panel-bg)",
       "page-bg":"var(--page-bg)",
@@ -46,6 +50,12 @@ export default defineConfig({
       warning: { DEFAULT: "var(--warning)", subtle: "var(--warning-subtle)" },
       danger:  { DEFAULT: "var(--danger)",  subtle: "var(--danger-subtle)" },
       info:    { DEFAULT: "var(--info)",    subtle: "var(--info-subtle)" },
+    },
+
+    fontFamily: {
+      serif: "var(--font-serif)",
+      sans: "var(--font-sans)",
+      mono: "var(--font-mono)",
     },
 
     borderRadius: {

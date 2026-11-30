@@ -1,25 +1,17 @@
 <script lang="ts">
   import Details from "./details.svelte";
+  import About from "./about.svelte";
   import WorkExp from "./workexp.svelte";
   import Project from "./project.svelte";
   import Education from "./edu.svelte";
   import Skills from "./skills.svelte";
 </script>
 
-<div
-  style="
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-  "
->
+<div class="panel-body">
   <Details />
+  <About />
   <Skills />
   <WorkExp />
-  <Project />
   <Education />
+  <Project />
 </div>
-
-<style>
-  /* editor-card is applied inline in each section */
-</style>

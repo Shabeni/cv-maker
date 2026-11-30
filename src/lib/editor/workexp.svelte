@@ -1,81 +1,64 @@
 <script lang="ts">
   import { addCard, data } from "$lib/state/index.svelte";
+  import FigIcon from "$lib/ui/fig-icon.svelte";
   import CollapsibleSection from "./CollapsibleSection.svelte";
   import Delete from "./delete.svelte";
+  import Field from "./field.svelte";
 
   const addWorkexp = () => addCard("workExp");
 </script>
 
-{#snippet card(index: number)}
-  <div class="form-grid-2" style="position: relative; padding-top: 0.25rem;">
-    <Delete {index} type="workExp" />
-
-    <div class="form-span-2">
-      <label for="we-company-{index}">Company</label>
-      <input
-        id="we-company-{index}"
-        type="text"
-        placeholder="Acme Corp"
-        class="input"
-        bind:value={data.workExp[index].company}
-      />
-    </div>
-
-    <div>
-      <label for="we-title-{index}">Job title</label>
-      <input
-        id="we-title-{index}"
-        type="text"
-        class="input"
-        placeholder="Software Engineer"
-        bind:value={data.workExp[index].title}
-      />
-    </div>
-
-    <div>
-      <label for="we-date-{index}">Date range</label>
-      <input
-        id="we-date-{index}"
-        type="text"
-        class="input"
-        placeholder="Jun 2022 – Present"
-        bind:value={data.workExp[index].date}
-      />
-    </div>
-
-    <div class="form-span-2">
-      <label for="we-desc-{index}">Description</label>
-      <textarea
-        id="we-desc-{index}"
-        placeholder="– Led a team of 4 engineers&#10;– Shipped feature X"
-        class="input"
-        style="min-height: 5rem;"
-        bind:value={data.workExp[index].desc}
-      ></textarea>
-    </div>
-  </div>
-{/snippet}
-
-<CollapsibleSection title="Experience" icon="i-tabler:briefcase" count={data.workExp.length}>
+<CollapsibleSection title="Work Experience" icon="briefcase" count={data.workExp.length} unit={["role", "roles"]}>
   {#if data.workExp.length === 0}
-    <p style="font-size: 0.875rem; color: var(--muted-fg); margin: 0 0 1rem;">
-      No work experience added yet.
-    </p>
+    <p class="ed-empty">No work experience added yet.</p>
   {:else}
-    <div style="display: flex; flex-direction: column; gap: 1.25rem;">
+    <div class="ed-stack" style="margin-bottom: 12px;">
       {#each data.workExp as _work, index}
-        {#if index > 0}
-          <hr style="border: none; border-top: 1px solid var(--border); margin: 0;" />
-        {/if}
-        {@render card(index)}
+        <div class="ed-card">
+          <div class="ed-card-head">
+            <input
+              class="ed-inline ed-inline-title"
+              type="text"
+              placeholder="Job title"
+              aria-label="Job title"
+              bind:value={data.workExp[index].title}
+            />
+            <div class="ed-card-tools">
+              <input
+                class="ed-inline ed-inline-meta ed-inline-date"
+                type="text"
+                placeholder="Jun 2022 – Present"
+                aria-label="Date range"
+                bind:value={data.workExp[index].date}
+              />
+              <Delete {index} type="workExp" />
+            </div>
+          </div>
+          <input
+            class="ed-inline ed-inline-meta"
+            type="text"
+            placeholder="Company"
+            aria-label="Company"
+            bind:value={data.workExp[index].company}
+          />
+          <div style="padding-top: 4px;">
+            <Field
+              id="we-desc-{index}"
+              label="Highlights"
+              multiline
+              rows={4}
+              placeholder="– Led a team of 4 engineers&#10;– Shipped feature X"
+              bind:value={data.workExp[index].desc}
+            />
+            <p class="ed-hint">One per line, each starting with “– ” or “- ”.</p>
+          </div>
+        </div>
       {/each}
     </div>
   {/if}
 
-  <div style="display: flex; justify-content: flex-end; margin-top: 1.25rem;">
-    <button type="button" class="btn" onclick={addWorkexp}>
-      <i class="i-tabler:plus"></i>
-      Add position
-    </button>
-  </div>
+  <button type="button" class="ed-add" onclick={addWorkexp}>
+    <FigIcon name="plus-xs" />
+    Add Experience
+  </button>
 </CollapsibleSection>

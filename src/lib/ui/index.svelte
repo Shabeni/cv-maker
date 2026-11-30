@@ -2,11 +2,17 @@
   import { onMount } from "svelte";
   import Editor from "../editor/index.svelte";
   import { ui } from "$lib/state/index.svelte";
+  import PanelHeader from "./panel-header.svelte";
+  import StatusBar from "./status-bar.svelte";
+  import CanvasControls from "./canvas-controls.svelte";
+  import FigIcon from "./fig-icon.svelte";
+  import { measurePaper } from "./paper.svelte";
 
   let { children } = $props();
 
   let mobileTab = $state<"edit" | "preview">("edit");
   let isMobile = $state(false);
+  let canvasEl = $state<HTMLElement | null>(null);
 
   onMount(() => {
     const mq = window.matchMedia("(max-width: 767px)");
@@ -26,141 +32,97 @@
   const effectiveMode = $derived(isMobile ? "tab" : ui.mode);
 </script>
 
+{#snippet tabs(compact: boolean)}
+  {#each [
+    { id: "edit", label: "Edit" },
+    { id: "preview", label: "Preview" },
+  ] as const as tab}
+    <button
+      type="button"
+      class="seg-btn"
+      class:tab-fill={compact}
+      aria-pressed={mobileTab === tab.id}
+      onclick={() => (mobileTab = tab.id)}
+    >
+      {#if tab.id === "edit"}<i class="i-fa-regular:edit"></i>{:else}<i class="i-fluent:eye-28-regular"></i>{/if}
+      {tab.label}
+    </button>
+  {/each}
+{/snippet}
+
 {#if effectiveMode === "split"}
   <!-- ── Desktop split view ───────────────────────────────── -->
   <div
     style="
       display: grid;
-      grid-template-columns: minmax(340px, 440px) 1fr;
-      height: calc(100vh - 52px);
+      grid-template-columns: minmax(360px, var(--panel-w)) 1fr;
+      height: calc(100dvh - var(--topbar-h));
       overflow: hidden;
     "
   >
     <!-- Left: Editor panel -->
-    <div
-      style="
-        overflow-y: auto;
-        height: 100%;
-        background: var(--page-bg);
-        border-right: 1px solid var(--border);
-        padding: 1.25rem;
-      "
-      class="scrollbar"
-    >
-      <Editor />
-    </div>
+    <aside class="panel" style="height: 100%;" aria-label="Editor">
+      <PanelHeader />
+      <div class="scrollbar" style="flex: 1; min-height: 0; overflow-y: auto;">
+        <Editor />
+      </div>
+      <StatusBar />
+    </aside>
 
     <!-- Right: Preview canvas -->
-    <div
-      style="
-        height: 100%;
-        overflow: auto;
-        background: var(--canvas-bg);
-        display: flex;
-        justify-content: center;
-        align-items: flex-start;
-        padding: 2rem 1.5rem 4rem;
-      "
-      class="scrollbar"
-    >
-      <div
-        class="doc"
-        id="resume"
-        style="scale: {ui.viewScale / 100};"
-      >
-        {@render children?.()}
+    <div class="canvas-wrap">
+      <div class="canvas scrollbar" bind:this={canvasEl}>
+        <div
+          class="doc"
+          id="resume"
+          use:measurePaper
+          style="scale: {ui.viewScale / 100};"
+        >
+          {@render children?.()}
+        </div>
       </div>
+      <CanvasControls canvas={canvasEl} />
     </div>
   </div>
 {:else}
   <!-- ── Single-column / mobile view ──────────────────────── -->
   <div
     style="
-      min-height: calc(100vh - 52px);
+      min-height: calc(100dvh - var(--topbar-h));
       background: var(--page-bg);
-      padding-bottom: 72px;
+      padding-bottom: {isMobile ? '72px' : '0'};
     "
   >
-    <!-- Desktop tabbed mode: show subtle top switcher -->
+    <!-- Desktop tabbed mode: top switcher -->
     {#if !isMobile}
-      <div
-        style="
-          display: flex;
-          justify-content: center;
-          padding: 1rem 1rem 0;
-        "
-      >
-        <div
-          style="
-            display: inline-flex;
-            gap: 0.25rem;
-            background: var(--panel-bg);
-            border: 1px solid var(--border);
-            border-radius: 10px;
-            padding: 0.25rem;
-          "
-        >
-          {#each [
-            { id: "edit", icon: "i-fa-regular:edit", label: "Edit" },
-            { id: "preview", icon: "i-fluent:eye-28-regular", label: "Preview" },
-          ] as tab}
-            <button
-              type="button"
-              onclick={() => (mobileTab = tab.id as "edit" | "preview")}
-              style="
-                display: inline-flex;
-                align-items: center;
-                gap: 0.375rem;
-                min-height: 36px;
-                padding: 0 1rem;
-                border: none;
-                border-radius: 8px;
-                font-family: inherit;
-                font-size: 0.875rem;
-                font-weight: 500;
-                cursor: pointer;
-                transition: background 150ms ease, color 150ms ease;
-                background: {mobileTab === tab.id ? 'var(--accent-subtle)' : 'transparent'};
-                color: {mobileTab === tab.id ? 'var(--accent)' : 'var(--muted-fg)'};
-              "
-            >
-              <i class={tab.icon}></i>
-              {tab.label}
-            </button>
-          {/each}
+      <div style="display: flex; justify-content: center; padding: 16px 16px 0;">
+        <div class="seg" role="group" aria-label="View">
+          {@render tabs(false)}
         </div>
       </div>
     {/if}
 
     {#if mobileTab === "edit"}
-      <div
-        style="
-          max-width: 720px;
-          margin: 0 auto;
-          padding: 1rem;
-        "
-      >
+      <div class="panel" style="max-width: 720px; margin: 16px auto; border: 1px solid var(--border); border-radius: var(--radius-card); overflow: clip;">
+        <PanelHeader />
         <Editor />
       </div>
     {:else}
       <div
-        style="
-          display: flex;
-          justify-content: center;
-          align-items: flex-start;
-          padding: 1rem;
-          background: var(--canvas-bg);
-          overflow-x: auto;
-          min-height: calc(100vh - 124px);
-        "
+        class="canvas-wrap"
+        style="min-height: calc(100dvh - var(--topbar-h) - {isMobile ? '72px' : '64px'}); margin-top: {isMobile ? '0' : '16px'};"
       >
-        <div
-          class="doc"
-          id="resume"
-          style="scale: {isMobile ? 0.45 : ui.viewScale / 100}; transform-origin: top center;"
-        >
-          {@render children?.()}
+        <div class="canvas scrollbar" style="padding: 16px 16px 96px;" bind:this={canvasEl}>
+          <div
+            class="doc"
+            id="resume"
+            use:measurePaper
+            style="scale: {isMobile ? 0.45 : ui.viewScale / 100}; transform-origin: top center;"
+          >
+            {@render children?.()}
+          </div>
         </div>
+        {#if !isMobile}<CanvasControls canvas={canvasEl} />{/if}
       </div>
     {/if}
   </div>
@@ -173,43 +135,19 @@
         bottom: 0;
         left: 0;
         right: 0;
-        background: var(--panel-bg);
-        border-top: 1px solid var(--border);
-        display: flex;
-        padding: 0.375rem;
-        gap: 0.375rem;
         z-index: 100;
+        padding: 8px;
+        background: var(--surface-1);
+        border-top: 1px solid var(--border);
       "
     >
-      {#each [
-        { id: "edit", icon: "i-fa-regular:edit", label: "Edit" },
-        { id: "preview", icon: "i-fluent:eye-28-regular", label: "Preview" },
-      ] as tab}
-        <button
-          type="button"
-          onclick={() => (mobileTab = tab.id as "edit" | "preview")}
-          style="
-            flex: 1;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 0.375rem;
-            min-height: 44px;
-            border: none;
-            border-radius: 8px;
-            font-family: inherit;
-            font-size: 0.875rem;
-            font-weight: 500;
-            cursor: pointer;
-            transition: background 150ms ease, color 150ms ease;
-            background: {mobileTab === tab.id ? 'var(--accent-subtle)' : 'transparent'};
-            color: {mobileTab === tab.id ? 'var(--accent)' : 'var(--muted-fg)'};
-          "
-        >
-          <i class={tab.icon}></i>
-          {tab.label}
-        </button>
-      {/each}
+      <div class="seg" style="display: flex; width: 100%; box-sizing: border-box;" role="group" aria-label="View">
+        {@render tabs(true)}
+      </div>
     </div>
   {/if}
 {/if}
+
+<style>
+  .tab-fill { flex: 1; justify-content: center; min-height: 36px; }
+</style>

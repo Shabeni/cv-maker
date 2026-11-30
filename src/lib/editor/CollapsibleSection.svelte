@@ -1,109 +1,51 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
+  import FigIcon from "$lib/ui/fig-icon.svelte";
+  import type { FigIconName } from "$lib/ui/figicons";
 
   interface Props {
     title: string;
-    icon: string;
+    icon: FigIconName;
     count?: number;
+    /** Singular/plural noun shown in the count tag, e.g. "role" -> "2 roles". */
+    unit?: [string, string];
     defaultOpen?: boolean;
     children: Snippet;
   }
 
-  let { title, icon, count, defaultOpen = true, children }: Props = $props();
+  let { title, icon, count, unit, defaultOpen = true, children }: Props = $props();
   let open = $state(true);
 
   $effect.pre(() => {
     open = defaultOpen;
   });
+
+  const countLabel = $derived(
+    typeof count !== "number"
+      ? ""
+      : `${count} ${unit ? unit[count === 1 ? 0 : 1] : count === 1 ? "item" : "items"}`,
+  );
 </script>
 
-<section
-  style="
-    background: var(--panel-bg);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-card);
-    overflow: hidden;
-    transition: border-color var(--t);
-  "
->
+<section class="ed-section">
   <button
     type="button"
+    class="ed-section-head"
     aria-expanded={open}
     onclick={() => (open = !open)}
-    style="
-      width: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 0.5rem;
-      padding: 0.875rem 1.25rem;
-      background: transparent;
-      border: none;
-      border-bottom: {open ? '1px solid var(--border)' : '1px solid transparent'};
-      color: var(--fg);
-      cursor: pointer;
-      text-align: left;
-      font-family: inherit;
-      transition: background var(--t), border-color var(--t);
-      min-height: 44px;
-    "
-    onmouseenter={(e) => {
-      (e.currentTarget as HTMLElement).style.background = "var(--input)";
-    }}
-    onmouseleave={(e) => {
-      (e.currentTarget as HTMLElement).style.background = "transparent";
-    }}
   >
-    <span
-      style="
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
-        font-size: 0.6875rem;
-        font-weight: 600;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-        color: var(--muted-fg);
-      "
-    >
-      <i class={icon}></i>
+    <span class="ed-section-title">
+      <span class="ed-section-icon"><FigIcon name={icon} /></span>
       <span>{title}</span>
-      {#if typeof count === "number"}
-        <span
-          style="
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            min-width: 18px;
-            height: 18px;
-            padding: 0 0.35rem;
-            border-radius: 999px;
-            background: var(--input);
-            color: var(--muted-fg);
-            font-size: 0.6875rem;
-            font-weight: 600;
-            letter-spacing: 0;
-          "
-        >
-          {count}
-        </span>
+      {#if countLabel}
+        <span class="tag tag-sm">{countLabel}</span>
       {/if}
     </span>
-
-    <i
-      class="i-tabler:chevron-down"
-      style="
-        color: var(--muted-fg);
-        font-size: 1rem;
-        transition: transform 150ms ease;
-        transform: rotate({open ? '0deg' : '-90deg'});
-        flex-shrink: 0;
-      "
-    ></i>
+    <FigIcon name={open ? "chevron-up" : "chevron-down"} class="ed-chevron" />
   </button>
 
   {#if open}
-    <div style="padding: 1.125rem 1.25rem 1.25rem;">
+    <div class="ed-section-body">
       {@render children()}
     </div>
   {/if}
