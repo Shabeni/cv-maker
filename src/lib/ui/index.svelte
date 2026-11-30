@@ -36,12 +36,6 @@
   const effectiveMode = $derived(isMobile ? "tab" : ui.mode);
 </script>
 
-<svelte:head>
-  <!-- Printed pages get the chosen margins on EVERY page (the sheet's own padding would only
-       apply to the first). Values can't use CSS variables inside @page, so they're inlined. -->
-  {@html `<style>@media print{@page{size:A4;margin:${layout.spacing.mt}mm ${layout.spacing.mr}mm ${layout.spacing.mb}mm ${layout.spacing.ml}mm}}</style>`}
-</svelte:head>
-
 {#snippet tabs(compact: boolean)}
   {#each [
     { id: "edit", label: "Edit" },
@@ -63,7 +57,6 @@
 {#if effectiveMode === "split"}
   <!-- ── Desktop split view ───────────────────────────────── -->
   <div
-    class="app-split"
     style="
       display: grid;
       grid-template-columns: minmax(360px, var(--panel-w)) minmax(0, 1fr);
@@ -100,7 +93,6 @@
 {:else}
   <!-- ── Single-column / mobile view ──────────────────────── -->
   <div
-    class="app-tab"
     style="
       min-height: calc(100dvh - var(--topbar-h));
       background: var(--page-bg);
@@ -109,7 +101,7 @@
   >
     <!-- Desktop tabbed mode: top switcher -->
     {#if !isMobile}
-      <div class="no-print" style="display: flex; justify-content: center; padding: 16px 16px 0;">
+      <div style="display: flex; justify-content: center; padding: 16px 16px 0;">
         <div class="seg" role="group" aria-label="View">
           {@render tabs(false)}
         </div>
@@ -150,7 +142,6 @@
   <!-- Mobile bottom segmented control -->
   {#if isMobile}
     <div
-      class="no-print"
       style="
         position: fixed;
         bottom: 0;
