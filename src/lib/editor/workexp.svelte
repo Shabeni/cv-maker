@@ -8,7 +8,7 @@
   const addWorkexp = () => addCard("workExp");
 </script>
 
-<CollapsibleSection title="Work Experience" icon="briefcase" count={data.workExp.length} unit={["role", "roles"]}>
+<CollapsibleSection sectionId="experience" icon="briefcase" count={data.workExp.length} unit={["role", "roles"]}>
   {#if data.workExp.length === 0}
     <p class="ed-empty">No work experience added yet.</p>
   {:else}

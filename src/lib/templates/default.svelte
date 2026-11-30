@@ -1,7 +1,9 @@
 <script lang="ts">
   import { formatUrl, textAreaFormat } from "$lib/utils";
   import { data } from "$lib/state/index.svelte";
+  import { layout, resumeTitle, blk, gapAnchor } from "$lib/state/layout.svelte";
   import FigIcon from "$lib/ui/fig-icon.svelte";
+  import EmptyPreview from "$lib/ui/empty-preview.svelte";
   import { paper } from "$lib/ui/paper.svelte";
 
   const bullets = (desc?: string | null) =>
@@ -10,21 +12,32 @@
   const footerName = $derived(
     [data.details.name, "CV"].filter(Boolean).join(" • "),
   );
+
+  const filled = (items: string[]) => items.filter((i) => i.trim());
+  const shown = $derived(
+    layout.sections.filter(
+      (s) =>
+        !s.hidden &&
+        !(s.type === "projects" && data.projects.length === 0) &&
+        !(s.type === "list" && filled(s.items).length === 0),
+    ),
+  );
+  const allHidden = $derived(layout.sections.every((s) => s.hidden));
 </script>
 
 <div class="cv">
   <!-- ── Header ─────────────────────────────────────────── -->
   <header class="cv-header">
     <div class="cv-titlebar">
-      <h1 class="cv-name">{data.details.name}</h1>
+      <h1 class="cv-name" {@attach blk("name", "Name")}>{data.details.name}</h1>
       <span class="cv-kicker">Curriculum Vitae</span>
     </div>
 
     {#if data.details.role}
-      <p class="cv-role">{data.details.role}</p>
+      <p class="cv-role" {@attach blk("role", "Role")}>{data.details.role}</p>
     {/if}
 
-    <ul class="cv-contact">
+    <ul class="cv-contact" {@attach blk("contact", "Contact details")}>
       {#if data.details.phone}
         <li><FigIcon name="phone" />{data.details.phone}</li>
       {/if}
@@ -51,85 +64,111 @@
     </ul>
   </header>
 
-  <!-- ── Sections ───────────────────────────────────────── -->
+  <!-- ── Sections (order, names and visibility come from the layout) ── -->
   <div class="cv-sections">
-    <section class="cv-section cv-gap-8">
-      <h2 class="cv-h"><span>Summary</span><small>Profile overview</small></h2>
-      <p class="cv-summary">{data.details.about}</p>
-    </section>
+    {#if allHidden}
+      <EmptyPreview />
+    {/if}
 
-    <section class="cv-section cv-gap-12">
-      <h2 class="cv-h"><span>Work Experience</span><small>Timeline</small></h2>
-      {#each data.workExp as work}
-        <div class="cv-entry">
-          <div class="cv-line">
-            <p class="cv-line-main">
-              {#if work.title}<strong>{work.title}</strong>{/if}
-              {#if work.title && work.company}<span class="cv-dash">—</span>{/if}
-              {#if work.company}<span class="cv-sub">{work.company}</span>{/if}
-            </p>
-            <span class="cv-date">{work.date}</span>
+    {#each shown as sec (sec.id)}
+      {@const title = resumeTitle(sec, "default")}
+      <section
+        class="cv-section"
+        data-section={sec.id}
+        data-section-title={title}
+        data-page-break={sec.pageBreak ? "true" : undefined}
+        {@attach blk(`section:${sec.id}`, `Section · ${title}`)}
+        {@attach gapAnchor(`section:${sec.id}`, "section")}
+      >
+        <h2 class="cv-h">
+          <span {@attach blk(`title:${sec.id}`, "Section title")}>{title}</span>
+          {#if sec.type === "summary"}<small>Profile overview</small>{/if}
+          {#if sec.type === "experience"}<small>Timeline</small>{/if}
+        </h2>
+
+        {#if sec.type === "summary"}
+          <p class="cv-summary" {@attach blk("summary-text", "Summary text")}>{data.details.about}</p>
+        {:else if sec.type === "experience"}
+          <div class="cv-body">
+            {#each data.workExp as work, i}
+              <div
+                class="cv-entry"
+                {@attach blk(`entry:${sec.id}:${i}`, "Entry")}
+                {@attach gapAnchor(`entry:${sec.id}:${i}`, "entry")}
+              >
+                <div class="cv-line">
+                  <p class="cv-line-main">
+                    {#if work.title}<strong>{work.title}</strong>{/if}
+                    {#if work.title && work.company}<span class="cv-dash">—</span>{/if}
+                    {#if work.company}<span class="cv-sub">{work.company}</span>{/if}
+                  </p>
+                  <span class="cv-date">{work.date}</span>
+                </div>
+                <ul class="cv-bullets">
+                  {#each bullets(work.desc) as line, j}
+                    <li {@attach blk(`bullet:${sec.id}:${i}:${j}`, "Bullet point")}>{line}.</li>
+                  {/each}
+                </ul>
+              </div>
+            {/each}
           </div>
-          <ul class="cv-bullets">
-            {#each bullets(work.desc) as line}
-              <li>{line}.</li>
+        {:else if sec.type === "education"}
+          <div class="cv-body">
+            {#each data.education as edu, i}
+              <div
+                class="cv-line"
+                {@attach blk(`entry:${sec.id}:${i}`, "Entry")}
+                {@attach gapAnchor(`entry:${sec.id}:${i}`, "entry")}
+              >
+                <p class="cv-line-main">
+                  {#if edu.institution}<strong>{edu.institution}</strong>{/if}
+                  {#if edu.institution && edu.qualification}<span class="cv-dash">•</span>{/if}
+                  {#if edu.qualification}<span class="cv-sub">{edu.qualification}</span>{/if}
+                </p>
+                <span class="cv-date">{edu.date}</span>
+              </div>
+            {/each}
+          </div>
+        {:else if sec.type === "skills"}
+          <ul class="cv-skills">
+            {#each data.skills as skill, i}
+              <li class="cv-skill" {@attach blk(`skill:${i}`, "Skill")}>
+                {#if skill.icon}
+                  <span class="cv-skill-icon">{@html skill.icon}</span>
+                {:else}
+                  <span class="cv-skill-dot"></span>
+                {/if}
+                {skill.name}
+              </li>
             {/each}
           </ul>
-        </div>
-      {/each}
-    </section>
-
-    <section class="cv-section">
-      <h2 class="cv-h"><span>Education</span></h2>
-      {#each data.education as edu}
-        <div class="cv-line">
-          <p class="cv-line-main">
-            {#if edu.institution}<strong>{edu.institution}</strong>{/if}
-            {#if edu.institution && edu.qualification}<span class="cv-dash">•</span>{/if}
-            {#if edu.qualification}<span class="cv-sub">{edu.qualification}</span>{/if}
-          </p>
-          <span class="cv-date">{edu.date}</span>
-        </div>
-      {/each}
-    </section>
-
-    <section class="cv-section cv-gap-12">
-      <h2 class="cv-h"><span>Technical Expertise</span></h2>
-      <ul class="cv-skills">
-        {#each data.skills as skill}
-          <li class="cv-skill">
-            {#if skill.icon}
-              <span class="cv-skill-icon">{@html skill.icon}</span>
-            {:else}
-              <span class="cv-skill-dot"></span>
-            {/if}
-            {skill.name}
-          </li>
-        {/each}
-      </ul>
-    </section>
-
-    {#if data.projects.length > 0}
-      <section class="cv-section cv-gap-12">
-        <h2 class="cv-h"><span>Featured Projects</span></h2>
-        <div class="cv-projects">
-          {#each data.projects as project}
-            <svelte:element
-              this={project.link ? "a" : "div"}
-              class="cv-project"
-              href={project.link || undefined}
-              target={project.link ? "_blank" : undefined}
-            >
-              <span class="cv-project-title">
-                {project.name}
-                {#if project.link}<FigIcon name="arrow-up-right" />{/if}
-              </span>
-              <span class="cv-project-desc">{project.desc}</span>
-            </svelte:element>
-          {/each}
-        </div>
+        {:else if sec.type === "projects"}
+          <div class="cv-projects">
+            {#each data.projects as project, i}
+              <svelte:element
+                this={project.link ? "a" : "div"}
+                class="cv-project"
+                href={project.link || undefined}
+                target={project.link ? "_blank" : undefined}
+                {@attach blk(`project:${i}`, "Project")}
+              >
+                <span class="cv-project-title">
+                  {project.name}
+                  {#if project.link}<FigIcon name="arrow-up-right" />{/if}
+                </span>
+                <span class="cv-project-desc">{project.desc}</span>
+              </svelte:element>
+            {/each}
+          </div>
+        {:else}
+          <ul class="cv-bullets cv-list">
+            {#each filled(sec.items) as item, j}
+              <li {@attach blk(`bullet:${sec.id}:0:${j}`, "Bullet point")}>{item}</li>
+            {/each}
+          </ul>
+        {/if}
       </section>
-    {/if}
+    {/each}
   </div>
 
   <footer class="cv-footer">
@@ -139,14 +178,16 @@
 </div>
 
 <style>
+  /* Everything below is em-based on a 12px / --fs root so font-size overrides
+     (global size, or a block's size stepper) scale their contents together. */
   .cv {
     display: flex;
     flex-direction: column;
-    gap: 24px;
+    gap: var(--gap-section, 24px);
     flex: 1;
-    /* .doc pads 2.5rem (40px); this inset brings Default to the design's 48px margins */
-    margin: 8px;
     color: var(--ink-3);
+    font-size: calc(12px * var(--fs, 1));
+    line-height: var(--lh, 1.5);
   }
   .cv :global(a) { text-decoration: none; color: inherit; }
 
@@ -163,13 +204,16 @@
   .cv-name {
     margin: 0;
     color: var(--ink);
-    font: 400 36px/40px var(--font-serif);
-    letter-spacing: -0.9px;
+    font-family: var(--font-serif);
+    font-weight: 400;
+    font-size: 3em;
+    line-height: 1.11;
+    letter-spacing: -0.025em;
   }
   .cv-kicker {
     color: var(--ink-5);
-    font: 400 10px/15px var(--font-mono);
-    letter-spacing: 1.4px;
+    font: 400 0.8333em/1.5 var(--font-mono);
+    letter-spacing: 0.14em;
     text-transform: uppercase;
     white-space: nowrap;
   }
@@ -177,8 +221,8 @@
     margin: 0;
     padding-bottom: 4px;
     color: var(--ink-4);
-    font: 500 11px/16.5px var(--font-mono-medium);
-    letter-spacing: 1.54px;
+    font: 500 0.9167em/1.5 var(--font-mono-medium);
+    letter-spacing: 0.14em;
     text-transform: uppercase;
   }
   .cv-contact {
@@ -191,7 +235,7 @@
     list-style: none;
     border-top: 1px solid var(--paper-rule);
     color: var(--ink-3);
-    font: 400 11px/16.5px var(--font-mono);
+    font: 400 0.9167em/1.5 var(--font-mono);
   }
   .cv-contact li,
   .cv-contact a { display: inline-flex; align-items: center; gap: 6px; }
@@ -200,10 +244,9 @@
   .cv-contact a > :global(.fi) { color: var(--ink-5); }
 
   /* Sections */
-  .cv-sections { display: flex; flex-direction: column; gap: 24px; }
-  .cv-section { display: flex; flex-direction: column; gap: 10px; }
-  .cv-gap-8 { gap: 8px; }
-  .cv-gap-12 { gap: 12px; }
+  .cv-sections { display: flex; flex-direction: column; gap: var(--gap-section, 24px); }
+  .cv-section { display: flex; flex-direction: column; gap: var(--gap-title, 12px); }
+  .cv-body { display: flex; flex-direction: column; gap: var(--gap-entry, 12px); }
   .cv-h {
     display: flex;
     align-items: center;
@@ -212,24 +255,19 @@
     padding-bottom: 5px;
     border-bottom: 1px solid var(--ink);
     color: var(--ink-1);
-    font: 600 10px/15px var(--font-mono-semi);
-    letter-spacing: 1.4px;
+    font: 600 0.8333em/1.5 var(--font-mono-semi);
+    letter-spacing: 0.14em;
     text-transform: uppercase;
   }
   .cv-h small {
     color: var(--ink-6);
-    font: 400 9px/13.5px var(--font-mono);
-    letter-spacing: 0.9px;
+    font: 400 0.75em/1.5 var(--font-mono);
+    letter-spacing: 0.1em;
   }
-  .cv-summary {
-    margin: 0;
-    color: var(--ink-2);
-    font: 400 12px/19.5px var(--font-sans);
-  }
+  .cv-summary { margin: 0; color: var(--ink-2); font-size: 1em; }
 
   /* Experience / education rows */
-  .cv-entry { display: flex; flex-direction: column; gap: 6px; margin-bottom: 4px; }
-  .cv-gap-12 .cv-entry + .cv-entry { margin-top: 4px; }
+  .cv-entry { display: flex; flex-direction: column; gap: 6px; }
   .cv-line {
     display: flex;
     align-items: baseline;
@@ -237,32 +275,27 @@
     flex-wrap: wrap;
     gap: 2px 12px;
   }
-  .cv-line-main {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0 4px;
-    margin: 0;
-    font: 400 12px/16px var(--font-sans);
-  }
-  .cv-line-main strong { color: var(--ink); font: 500 12px/16px var(--font-sans-medium); }
+  .cv-line-main { display: flex; flex-wrap: wrap; gap: 0 4px; margin: 0; }
+  .cv-line-main strong { color: var(--ink); font-weight: 500; }
   .cv-dash { color: var(--ink-6); }
-  .cv-sub { color: var(--ink-4); font: 500 12px/16px var(--font-sans-medium); }
+  .cv-sub { color: var(--ink-4); font-weight: 500; }
   .cv-date {
     margin-left: auto;
     color: var(--ink-5);
-    font: 400 10px/16px var(--font-mono);
+    font: 400 0.8333em/1.5 var(--font-mono);
     white-space: nowrap;
   }
   .cv-bullets {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: var(--gap-bullet, 4px);
     margin: 0;
     padding: 0 0 0 16px;
     list-style: none;
     color: var(--ink-3);
-    font: 400 12px/18px var(--font-sans);
   }
+  .cv-list { padding-left: 0; }
+  .cv-list li::before { content: "•"; margin-right: 8px; color: var(--ink-6); }
 
   /* Skills: hairline chips, no fill */
   .cv-skills { display: flex; flex-wrap: wrap; gap: 4px 6px; margin: 0; padding: 0; list-style: none; }
@@ -274,7 +307,7 @@
     border: 1px solid var(--ink);
     border-radius: var(--radius-paper);
     color: var(--ink);
-    font: 400 11px/16.5px var(--font-mono);
+    font: 400 0.9167em/1.5 var(--font-mono);
   }
   .cv-skill-dot { width: 6px; height: 6px; border-radius: var(--radius-full); background: var(--ink); }
   /* Brand icons stay monochrome to match the design's no-colour chips */
@@ -282,7 +315,7 @@
   .cv-skill-icon :global(svg) { width: 100%; height: 100%; }
 
   /* Projects */
-  .cv-projects { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .cv-projects { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap-entry, 12px); }
   .cv-project {
     display: flex;
     flex-direction: column;
@@ -297,10 +330,10 @@
     align-items: center;
     justify-content: space-between;
     color: var(--ink);
-    font: 500 12px/16px var(--font-sans-medium);
+    font-weight: 500;
   }
   .cv-project-title :global(.fi) { color: var(--ink-5); }
-  .cv-project-desc { color: var(--ink-4); font: 400 11px/15.13px var(--font-sans); }
+  .cv-project-desc { color: var(--ink-4); font-size: 0.9167em; line-height: 1.38; }
 
   /* Footer */
   .cv-footer {
@@ -311,7 +344,7 @@
     padding-top: 13px;
     border-top: 1px solid var(--paper-rule);
     color: var(--ink-6);
-    font: 400 10px/15px var(--font-mono);
+    font: 400 0.8333em/1.5 var(--font-mono);
     text-transform: uppercase;
   }
 </style>

@@ -17,7 +17,7 @@
   };
 </script>
 
-<CollapsibleSection title="Skills" icon="code" count={data.skills.length}>
+<CollapsibleSection sectionId="skills" icon="code" count={data.skills.length}>
   {#if data.skills.length === 0}
     <p class="ed-empty">No skills added yet.</p>
   {:else}

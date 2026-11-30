@@ -7,12 +7,16 @@
   import CanvasControls from "./canvas-controls.svelte";
   import FigIcon from "./fig-icon.svelte";
   import { measurePaper } from "./paper.svelte";
+  import CustomizeDrawer from "./customize-drawer.svelte";
+  import PreviewEditor from "./preview-editor.svelte";
+  import { layout, session, docStyle } from "$lib/state/layout.svelte";
 
   let { children } = $props();
 
   let mobileTab = $state<"edit" | "preview">("edit");
   let isMobile = $state(false);
   let canvasEl = $state<HTMLElement | null>(null);
+  let wrapEl = $state<HTMLElement | null>(null);
 
   onMount(() => {
     const mq = window.matchMedia("(max-width: 767px)");
@@ -55,7 +59,7 @@
   <div
     style="
       display: grid;
-      grid-template-columns: minmax(360px, var(--panel-w)) 1fr;
+      grid-template-columns: minmax(360px, var(--panel-w)) minmax(0, 1fr);
       height: calc(100dvh - var(--topbar-h));
       overflow: hidden;
     "
@@ -70,17 +74,19 @@
     </aside>
 
     <!-- Right: Preview canvas -->
-    <div class="canvas-wrap">
+    <div class="canvas-wrap" class:drawer-open={session.drawer} bind:this={wrapEl}>
       <div class="canvas scrollbar" bind:this={canvasEl}>
         <div
           class="doc"
           id="resume"
           use:measurePaper
-          style="scale: {ui.viewScale / 100};"
+          data-avoid-split={layout.avoidSplit}
+          style="scale: {ui.viewScale / 100}; {docStyle()}"
         >
           {@render children?.()}
         </div>
       </div>
+      <PreviewEditor canvas={canvasEl} wrap={wrapEl} scale={ui.viewScale / 100} />
       <CanvasControls canvas={canvasEl} />
     </div>
   </div>
@@ -110,6 +116,8 @@
     {:else}
       <div
         class="canvas-wrap"
+        class:drawer-open={session.drawer && !isMobile}
+        bind:this={wrapEl}
         style="min-height: calc(100dvh - var(--topbar-h) - {isMobile ? '72px' : '64px'}); margin-top: {isMobile ? '0' : '16px'};"
       >
         <div class="canvas scrollbar" style="padding: 16px 16px 96px;" bind:this={canvasEl}>
@@ -117,12 +125,16 @@
             class="doc"
             id="resume"
             use:measurePaper
-            style="scale: {isMobile ? 0.45 : ui.viewScale / 100}; transform-origin: top center;"
+            data-avoid-split={layout.avoidSplit}
+            style="scale: {isMobile ? 0.45 : ui.viewScale / 100}; transform-origin: top center; {docStyle()}"
           >
             {@render children?.()}
           </div>
         </div>
-        {#if !isMobile}<CanvasControls canvas={canvasEl} />{/if}
+        {#if !isMobile}
+          <PreviewEditor canvas={canvasEl} wrap={wrapEl} scale={ui.viewScale / 100} />
+          <CanvasControls canvas={canvasEl} />
+        {/if}
       </div>
     {/if}
   </div>
@@ -146,6 +158,10 @@
       </div>
     </div>
   {/if}
+{/if}
+
+{#if !isMobile}
+  <CustomizeDrawer />
 {/if}
 
 <style>

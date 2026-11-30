@@ -8,7 +8,7 @@
   const addProject = () => addCard("projects");
 </script>
 
-<CollapsibleSection title="Projects" icon="folder" count={data.projects.length}>
+<CollapsibleSection sectionId="projects" icon="folder" count={data.projects.length}>
   {#if data.projects.length === 0}
     <p class="ed-empty">No projects added yet.</p>
   {:else}

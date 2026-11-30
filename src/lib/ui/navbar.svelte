@@ -5,6 +5,7 @@
   import { generatePDF } from "$lib/utils";
   import FigIcon from "./fig-icon.svelte";
   import { demoState, ui } from "$lib/state/index.svelte";
+  import { session } from "$lib/state/layout.svelte";
 
   let theme = $state("light");
 
@@ -99,6 +100,18 @@
       >
         <FigIcon name="zoom" />
         <span class="tabular">{ui.viewScale}%</span>
+      </button>
+
+      <button
+        type="button"
+        class="chip hide-on-mobile"
+        aria-expanded={session.drawer}
+        aria-controls="customize-panel"
+        title="Customize typography, spacing and page breaks"
+        onclick={() => (session.drawer = !session.drawer)}
+      >
+        <FigIcon name="sliders" />
+        <span class="customize-label">Customize</span>
       </button>
 
       <label for="demoswitch" class="chip chip-toggle hide-on-mobile" title="Fill the editor with demo content">
@@ -214,6 +227,10 @@
   .sr-only {
     position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
     overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  }
+
+  @media (max-width: 1180px) {
+    .customize-label { display: none; }
   }
 
   @media (max-width: 767px) {

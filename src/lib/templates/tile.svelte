@@ -2,7 +2,15 @@
   import { formatUrl, textAreaFormat } from "$lib/utils";
   import { data } from "$lib/state/index.svelte";
   import icons from "$lib/icons";
+  import { layout } from "$lib/state/layout.svelte";
+
+  // Tile keeps its fixed grid; sections the user added are appended below it.
+  const extra = $derived(
+    layout.sections.filter((s) => s.type === "list" && !s.hidden && s.items.some((i) => i.trim())),
+  );
 </script>
+
+<div class="tile" style="zoom: var(--fs, 1);">
 
 <div class="text-center border-(y fg) py-6 -mt-3">
   <h1 class="text-4xl tracking-wide">{data.details.name}</h1>
@@ -102,3 +110,20 @@
     </section>
   {/if}
 </div>
+
+  {#each extra as sec (sec.id)}
+    <section class="pl5" data-page-break={sec.pageBreak ? "true" : undefined}>
+      <h3 class="uppercase font-bold mb3">{sec.title ?? sec.defaultTitle}</h3>
+      <ul class="list-disc ml-5 text-sm tile-bullets">
+        {#each sec.items.filter((i) => i.trim()) as item}
+          <li>{item}</li>
+        {/each}
+      </ul>
+    </section>
+  {/each}
+</div>
+
+<style>
+  .tile { display: flex; flex-direction: column; gap: var(--gap-section, 24px); flex: 1; }
+  .tile-bullets { display: flex; flex-direction: column; gap: var(--gap-bullet, 4px); }
+</style>

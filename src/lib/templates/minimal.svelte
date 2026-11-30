@@ -1,81 +1,134 @@
 <script lang="ts">
   import { formatUrl, textAreaFormat } from "$lib/utils";
   import { data } from "$lib/state/index.svelte";
+  import { layout, resumeTitle, blk, gapAnchor } from "$lib/state/layout.svelte";
+  import EmptyPreview from "$lib/ui/empty-preview.svelte";
+
+  const filled = (items: string[]) => items.filter((i) => i.trim());
+  const shown = $derived(
+    layout.sections.filter(
+      (s) =>
+        !s.hidden &&
+        !(s.type === "projects" && data.projects.length === 0) &&
+        !(s.type === "list" && filled(s.items).length === 0),
+    ),
+  );
+  const allHidden = $derived(layout.sections.every((s) => s.hidden));
 </script>
 
-<h1 class="text-4xl">{data.details.name}</h1>
+<div class="min" style="zoom: var(--fs, 1);">
+  <h1 class="text-4xl" {@attach blk("name", "Name")}>{data.details.name}</h1>
 
-<div class="frow mt--1">
-  <span> {data.details.email} </span>|
-  <span> {data.details.phone} </span>|
-  <a href={data.details.website} target="_blank">
-    {formatUrl(data.details.website)}
-  </a>
+  <div class="frow mt--1" {@attach blk("contact", "Contact details")}>
+    <span> {data.details.email} </span>|
+    <span> {data.details.phone} </span>|
+    <a href={data.details.website} target="_blank">
+      {formatUrl(data.details.website)}
+    </a>
 
-  <a href={`https://github.com/${data.details.github}`} target="_blank">
-    Github: @{data.details.github}
-  </a>
+    <a href={`https://github.com/${data.details.github}`} target="_blank">
+      Github: @{data.details.github}
+    </a>
+  </div>
+
+  {#if allHidden}
+    <EmptyPreview />
+  {/if}
+
+  {#each shown as sec (sec.id)}
+    {@const title = resumeTitle(sec, "minimal")}
+    <section
+      class="min-section"
+      data-section={sec.id}
+      data-section-title={title}
+      data-page-break={sec.pageBreak ? "true" : undefined}
+      {@attach blk(`section:${sec.id}`, `Section · ${title}`)}
+      {@attach gapAnchor(`section:${sec.id}`, "section")}
+    >
+      <h2 {@attach blk(`title:${sec.id}`, "Section title")}>{title}</h2>
+      <hr class="brd-fg mt--2" />
+
+      {#if sec.type === "summary"}
+        <p {@attach blk("summary-text", "Summary text")}>{data.details.about}</p>
+      {:else if sec.type === "experience"}
+        <div class="min-body">
+          {#each data.workExp as work, i}
+            <div
+              {@attach blk(`entry:${sec.id}:${i}`, "Entry")}
+              {@attach gapAnchor(`entry:${sec.id}:${i}`, "entry")}
+            >
+              <div class="frow justify-between">
+                <h3 class="text-xl font-semibold">{work.title}</h3>
+                <span>{work.date}</span>
+              </div>
+              <p class="text-lg">{work.company}</p>
+
+              <ul class="list-disc ml5 min-bullets">
+                {#each textAreaFormat(work.desc ?? "") as line, j}
+                  <li {@attach blk(`bullet:${sec.id}:${i}:${j}`, "Bullet point")}>{line}</li>
+                {/each}
+              </ul>
+            </div>
+          {/each}
+        </div>
+      {:else if sec.type === "education"}
+        <div class="min-body">
+          {#each data.education as edu, i}
+            <div
+              class="education-entry"
+              {@attach blk(`entry:${sec.id}:${i}`, "Entry")}
+              {@attach gapAnchor(`entry:${sec.id}:${i}`, "entry")}
+            >
+              <div>
+                {#if edu.institution}
+                  <h3 class="text-xl font-semibold">{edu.institution}</h3>
+                {/if}
+                {#if edu.qualification}
+                  <p class="text-lg">{edu.qualification}</p>
+                {/if}
+              </div>
+              <span class="education-date">{edu.date}</span>
+            </div>
+          {/each}
+        </div>
+      {:else if sec.type === "skills"}
+        <p>{data.skills.map((s) => s.name).join(", ")}</p>
+      {:else if sec.type === "projects"}
+        <div class="min-body">
+          {#each data.projects as x, i}
+            <div
+              {@attach blk(`project:${i}`, "Project")}
+              {@attach gapAnchor(`entry:${sec.id}:${i}`, "entry")}
+            >
+              <h4 class="frow">
+                {x.name} <a class="ml-auto" href={x.link} target="_blank">Link</a>
+              </h4>
+              <p>{x.desc}</p>
+            </div>
+          {/each}
+        </div>
+      {:else}
+        <ul class="list-disc ml5 min-bullets">
+          {#each filled(sec.items) as item, j}
+            <li {@attach blk(`bullet:${sec.id}:0:${j}`, "Bullet point")}>{item}</li>
+          {/each}
+        </ul>
+      {/if}
+    </section>
+  {/each}
 </div>
 
-<h2>Summary</h2>
-<hr class="brd-fg mt--2" />
-
-<p>{data.details.about}</p>
-
-<h2>Work Experience</h2>
-<hr class="brd-fg mt--2" />
-{#each data.workExp as work}
-  <div>
-    <div class="frow justify-between">
-      <h3 class="text-xl font-semibold">{work.title}</h3>
-      <span>{work.date}</span>
-    </div>
-    <p class="text-lg">{work.company}</p>
-
-    <ul class="list-disc ml5">
-      {#each textAreaFormat(work.desc) as line}
-        <li>{line}</li>
-      {/each}
-    </ul>
-  </div>
-{/each}
-
-<h2>Education</h2>
-<hr class="brd-fg mt--2" />
-
-{#each data.education as edu}
-  <div class="education-entry">
-    <div>
-      {#if edu.institution}
-        <h3 class="text-xl font-semibold">{edu.institution}</h3>
-      {/if}
-      {#if edu.qualification}
-        <p class="text-lg">{edu.qualification}</p>
-      {/if}
-    </div>
-    <span class="education-date">{edu.date}</span>
-  </div>
-{/each}
-
-<h2>Skills</h2>
-<hr class="brd-fg mt--2" />
-<p>{data.skills.map((s) => s.name).join(", ")}</p>
-
-<h2>Projects</h2>
-<hr class="brd-fg mt--2" />
-
-{#if data.projects.length > 0}
-  {#each data.projects as x}
-    <div>
-      <h4 class="frow">
-        {x.name} <a class="ml-auto" href={x.link} target="_blank">Link</a>
-      </h4>
-      <p>{x.desc}</p>
-    </div>
-  {/each}
-{/if}
-
 <style>
+  .min {
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap-section, 24px);
+    flex: 1;
+  }
+  .min-section { display: flex; flex-direction: column; gap: var(--gap-title, 12px); }
+  .min-body { display: flex; flex-direction: column; gap: var(--gap-entry, 12px); }
+  .min-bullets { display: flex; flex-direction: column; gap: var(--gap-bullet, 4px); }
+
   .education-entry {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;

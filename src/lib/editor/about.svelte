@@ -4,7 +4,7 @@
   import Field from "./field.svelte";
 </script>
 
-<CollapsibleSection title="About" icon="about" defaultOpen={true}>
+<CollapsibleSection sectionId="summary" icon="about" defaultOpen={true}>
   <Field
     id="about"
     label="Professional summary"

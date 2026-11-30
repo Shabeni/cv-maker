@@ -7,7 +7,7 @@
   const addEducation = () => addCard("education");
 </script>
 
-<CollapsibleSection title="Education" icon="mortarboard" count={data.education.length} unit={["school", "schools"]}>
+<CollapsibleSection sectionId="education" icon="mortarboard" count={data.education.length} unit={["school", "schools"]}>
   {#if data.education.length === 0}
     <p class="ed-empty">No education added yet.</p>
   {:else}
