@@ -238,8 +238,8 @@
     font: 400 0.9167em/1.5 var(--font-mono);
   }
   .cv-contact li,
-  .cv-contact a { display: inline-flex; align-items: center; gap: 6px; }
-  .cv-contact li + li::before { content: "•"; margin-right: 6px; color: var(--ink-6); }
+  .cv-contact a { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .cv-contact li:not(:last-child)::after { content: "•"; margin-left: 6px; color: var(--ink-6); }
   .cv-contact li > :global(.fi),
   .cv-contact a > :global(.fi) { color: var(--ink-5); }
 
