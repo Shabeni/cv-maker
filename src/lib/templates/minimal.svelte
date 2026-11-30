@@ -44,12 +44,16 @@
 <hr class="brd-fg mt--2" />
 
 {#each data.education as edu}
-  <div>
-    <div class="frow justify-between">
-      <h3 class="text-xl font-semibold">{edu.institution}</h3>
-      <span>{edu.date}</span>
+  <div class="education-entry">
+    <div>
+      {#if edu.institution}
+        <h3 class="text-xl font-semibold">{edu.institution}</h3>
+      {/if}
+      {#if edu.qualification}
+        <p class="text-lg">{edu.qualification}</p>
+      {/if}
     </div>
-    <p class="text-lg">{edu.qualification}</p>
+    <span class="education-date">{edu.date}</span>
   </div>
 {/each}
 
@@ -70,3 +74,17 @@
     </div>
   {/each}
 {/if}
+
+<style>
+  .education-entry {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    column-gap: 1rem;
+  }
+
+  .education-date {
+    white-space: nowrap;
+    text-align: right;
+  }
+</style>
