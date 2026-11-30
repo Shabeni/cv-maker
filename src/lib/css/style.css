@@ -724,35 +724,67 @@ input[type="checkbox"] { accent-color: var(--fg); cursor: pointer; }
 
 /* ── Print ───────────────────────────────────────────────── */
 @media print {
-  @page { margin: 0; }
+  /* Page margins come from the Customize panel (injected by ui/index.svelte), applied to every page. */
+  @page { size: A4; }
 
-  html { background: #ffffff; }
-
-  body {
+  html, body {
+    height: auto !important;
     overflow: visible !important;
+    background: #ffffff !important;
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
   }
 
-  body * { visibility: hidden; }
-
-  #resume, #resume * { visibility: visible; }
-  /* Global "avoid splitting entries across pages" toggle (on by default). */
-  #resume[data-avoid-split="true"], #resume[data-avoid-split="true"] * { break-inside: avoid; }
-  /* Per-section "start on new page" toggle. */
-  #resume [data-page-break="true"] { break-before: page; }
+  /* App chrome never prints. display:none (not visibility) so it takes no space and adds no blank pages. */
+  .topbar, .panel, .drawer, .pill, .edit-layer, .dialog-scrim, .menu,
   .no-print, .edit-chrome { display: none !important; }
 
+  /* The screen layout (split grid, scrolling canvas, centred preview) must not leak into print:
+     flatten every wrapper around the sheet into plain, unclipped, full-width blocks. */
+  .app-split, .app-tab, .canvas-wrap, .canvas {
+    display: block !important;
+    position: static !important;
+    width: auto !important;
+    max-width: none !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    background: none !important;
+    border: 0 !important;
+    transform: none !important;
+  }
+
+  /* The sheet flows like a normal document, so content continues onto page 2 instead of being clipped. */
   #resume {
-    scale: 1 !important;
-    position: absolute;
-    left: 0; top: 0;
-    box-shadow: none;
-    border-radius: 0;
-    width: 100%; height: 100%;
+    position: static !important;
+    scale: none !important;
+    transform: none !important;
+    transition: none !important;
+    width: auto !important;
+    max-width: none !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
     background: #ffffff !important;
     color: #14141a !important;
   }
+
+  /* Keep headings with the content that follows them. */
+  #resume h2, #resume h3, #resume .cv-h { break-after: avoid; }
+
+  /* Global "avoid splitting entries across pages" toggle (on by default). */
+  #resume[data-avoid-split="true"] :is(
+    [data-block^="entry:"], [data-block^="project:"], [data-block^="skill:"],
+    [data-block^="bullet:"], li, .tile section
+  ) { break-inside: avoid; }
+
+  /* Per-section "start on new page" toggle. */
+  #resume [data-page-break="true"] { break-before: page; }
 }
 
 /* ── Responsive ──────────────────────────────────────────── */
