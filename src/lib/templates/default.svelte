@@ -6,6 +6,7 @@
   import FigIcon from "$lib/ui/fig-icon.svelte";
   import EmptyPreview from "$lib/ui/empty-preview.svelte";
   import { paper } from "$lib/ui/paper.svelte";
+  import { hasLegacyListContent, itemsOf, presetEntriesOf, usesLegacyChips } from "./content.svelte";
 
   const bullets = (desc?: string | null) =>
     (textAreaFormat(desc ?? "") ?? []).filter((line) => line?.trim());
@@ -17,17 +18,11 @@
   // Header contact lines: saved order, no hidden/deleted/empty items. Same kinds as before (no LinkedIn).
   const contact = $derived(visibleContact(["phone", "email", "location", "github", "website"]));
 
-  const filled = (items: string[]) => items.filter((i) => i.trim());
-  const shown = $derived(
-    layout.sections.filter(
-      (s) =>
-        // Contact is a section only in templates that support it; the originals keep it in the header.
-        s.type !== "contact" &&
-        !s.hidden &&
-        !(s.type === "projects" && data.projects.length === 0) &&
-        !(s.type === "list" && filled(s.items).length === 0),
-    ),
-  );
+  const shown = $derived(layout.sections.filter((s) =>
+    !s.hidden && s.type !== "contact" &&
+    !(s.type === "projects" && data.projects.length === 0) &&
+    (s.type !== "list" || hasLegacyListContent(s)),
+  ));
   const allHidden = $derived(layout.sections.filter((s) => s.type !== "contact").every((s) => s.hidden));
 </script>
 
@@ -164,10 +159,49 @@
               </svelte:element>
             {/each}
           </div>
+        {:else if sec.contentType === "entry"}
+          <div class="cv-body">
+            {#each presetEntriesOf(sec) as row (row.id)}
+              <div class="cv-entry" data-preset-entry={row.id}
+                {@attach blk(`entry:${sec.id}:${row.id}`, "Entry")}
+                {@attach gapAnchor(`entry:${sec.id}:${row.id}`, "entry")}
+              >
+                {#if row.title || row.org || row.meta}
+                  <div class="cv-line">
+                    {#if row.title || row.org}
+                      <p class="cv-line-main">
+                        {#if row.title}<strong>{row.title}</strong>{/if}
+                        {#if row.title && row.org}<span class="cv-dash">—</span>{/if}
+                        {#if row.org}<span class="cv-sub">{row.org}</span>{/if}
+                      </p>
+                    {/if}
+                    {#if row.meta}<span class="cv-date">{row.meta}</span>{/if}
+                  </div>
+                {/if}
+                {#if row.bullets.length}
+                  <ul class="cv-bullets">
+                    {#each row.bullets as line, j}
+                      <li {@attach blk(`bullet:${sec.id}:${row.id}:${j}`, "Bullet point")}>{line}</li>
+                    {/each}
+                  </ul>
+                {/if}
+                {#if row.text}<p class="cv-summary preset-entry-detail">{row.text}</p>{/if}
+                {#if row.link}
+                  <a class="cv-sub preset-entry-link" href={row.link.href} target="_blank" rel="noopener noreferrer">{row.link.text}</a>
+                {/if}
+              </div>
+            {/each}
+          </div>
+        {:else if usesLegacyChips(sec)}
+          <ul class="cv-skills preset-chips">
+            {#each itemsOf(sec) as item, j}
+              <li class="cv-skill" {@attach blk(`chip:${sec.id}:${j}`, "Chip")}>{item.text}</li>
+            {/each}
+          </ul>
         {:else}
           <ul class="cv-bullets cv-list">
-            {#each filled(sec.items) as item, j}
-              <li {@attach blk(`bullet:${sec.id}:0:${j}`, "Bullet point")}>{item}</li>
+            {#each itemsOf(sec) as item, j}
+              <li {@attach blk(`bullet:${sec.id}:0:${j}`, "Bullet point")}>{item.text}</li>
             {/each}
           </ul>
         {/if}
@@ -289,6 +323,8 @@
     font: 400 0.8333em/1.5 var(--font-mono);
     white-space: nowrap;
   }
+  [data-preset-entry] .cv-date { white-space: normal; }
+  .cv a.preset-entry-link { text-decoration: underline; }
   .cv-bullets {
     display: flex;
     flex-direction: column;

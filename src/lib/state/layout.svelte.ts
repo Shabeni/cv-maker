@@ -4,6 +4,7 @@
 
 import type { ContentType, DisplayChoice, SectionKey, Template } from "$lib/templates/types";
 import { sectionKey, defaultRegionFor } from "$lib/templates/registry";
+import { newPresetEntry, sectionPreset, type PresetEntry } from "./section-presets";
 
 /* ── Typography ─────────────────────────────────────────── */
 /** "template" = use whatever font the active template declares (Instrument Sans for the originals). */
@@ -61,6 +62,10 @@ export interface SectionState {
    * paragraph in items[0], so the original templates can still show it.
    */
   items: string[];
+  /** New structured presets only. Old presets retain their original contentType and items. */
+  entries?: PresetEntry[];
+  /** Omitted means on. Hiding dates never discards their values. */
+  showDate?: boolean;
   /** Explicit content type. The renderer picks the component from this, never from the content. */
   contentType: ContentType;
   /** User's "Display as" choice. null = template default, then the preset default. */
@@ -70,23 +75,6 @@ export interface SectionState {
   /** Which preset created a list section (languages, awards, ...); null for custom ones. */
   preset: string | null;
 }
-
-export interface SectionPreset {
-  key: string;
-  title: string;
-  /** Default content type for this preset. */
-  type: ContentType;
-}
-
-export const SECTION_PRESETS: SectionPreset[] = [
-  { key: "languages", title: "Languages", type: "chips" },
-  { key: "certifications", title: "Certifications", type: "bullets" },
-  { key: "awards", title: "Awards", type: "bullets" },
-  { key: "volunteering", title: "Volunteering", type: "bullets" },
-  { key: "publications", title: "Publications", type: "numbered" },
-  { key: "references", title: "References", type: "bullets" },
-  { key: "interests", title: "Interests", type: "chips" },
-];
 
 /** Types a user can pick for a custom section. "photo" is only offered when a template supports it. */
 export const CUSTOM_TYPES: Array<{ type: ContentType; label: string; hint: string }> = [
@@ -291,10 +279,12 @@ export interface NewSection {
 
 export const addSection = (opts: NewSection) => {
   const id = `list-${Date.now().toString(36)}-${uid++}`;
+  const preset = sectionPreset(opts.preset);
+  const structured = preset?.fields && preset.type === opts.contentType;
   layout.sections.push({
     id, type: "list", title: opts.title, defaultTitle: opts.title, hidden: false, pageBreak: false,
-    // text/chips/bullets/... start with one empty row to type into; dividers and photos have no rows.
-    items: opts.contentType === "divider" || opts.contentType === "photo" ? [] : [""],
+    items: structured || opts.contentType === "divider" || opts.contentType === "photo" ? [] : [""],
+    ...(structured ? { entries: [newPresetEntry()] } : {}),
     contentType: opts.contentType, display: null, region: opts.region ?? null, preset: opts.preset ?? null,
   });
   return id;
@@ -323,15 +313,18 @@ export const defaultRegionOf = (s: SectionState, t: Template) => defaultRegionFo
 
 /** Types whose "Display as" can be changed (item-based sections). */
 const DISPLAYABLE: ContentType[] = ["chips", "bullets", "numbered", "table"];
+export const isStructuredLanguages = (s: SectionState) => s.preset === "languages" && !!s.entries;
 export const isDisplayable = (s: SectionState, t: Template) =>
-  t.kind === "config" && !!t.features.display && s.type !== "contact" &&
-  (s.type === "skills" || (s.type === "list" && DISPLAYABLE.includes(s.contentType)));
+  isStructuredLanguages(s) ||
+  (t.kind === "config" && !!t.features.display && s.type !== "contact" &&
+    (s.type === "skills" || (s.type === "list" && DISPLAYABLE.includes(s.contentType))));
 
 /**
  * The content type to render, plus whether it is a "comma list" (items joined into text).
  * Order: the user's choice, then the template's default for this kind, then the section's own type.
  */
 export const renderTypeOf = (s: SectionState, t: Template): { type: ContentType; comma: boolean } => {
+  if (isStructuredLanguages(s)) return { type: s.display === "bullets" ? "bullets" : "chips", comma: false };
   if (isDisplayable(s, t)) {
     const choice = s.display ?? (t.kind === "config" ? t.defaultDisplay?.[keyOf(s)] : undefined) ?? null;
     if (choice === "comma") return { type: "text", comma: true };

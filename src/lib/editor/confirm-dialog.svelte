@@ -18,9 +18,9 @@
 
 {#if open}
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-  <div class="dialog-scrim" onclick={(e) => e.target === e.currentTarget && oncancel()}>
+  <div class="cv-dialog-scrim" onclick={(e) => e.target === e.currentTarget && oncancel()}>
     <div
-      class="dialog"
+      class="cv-dialog"
       role="alertdialog"
       aria-modal="true"
       aria-labelledby="dlg-title"
@@ -30,7 +30,7 @@
     >
       <h3 id="dlg-title">{title}</h3>
       <p id="dlg-msg">{message}</p>
-      <div class="dialog-actions">
+      <div class="cv-dialog-actions">
         <button type="button" class="chip" bind:this={cancelBtn} onclick={oncancel}>Cancel</button>
         <button type="button" class="btn-danger" onclick={onconfirm}>{confirmLabel}</button>
       </div>

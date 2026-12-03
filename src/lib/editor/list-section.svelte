@@ -1,12 +1,15 @@
 <script lang="ts">
   import FigIcon from "$lib/ui/fig-icon.svelte";
   import { sectionById } from "$lib/state/layout.svelte";
+  import { sectionPreset } from "$lib/state/section-presets";
   import CollapsibleSection from "./CollapsibleSection.svelte";
+  import PresetEntries from "./preset-entries.svelte";
 
   let { sectionId }: { sectionId: string } = $props();
 
   const sec = $derived(sectionById(sectionId));
   const type = $derived(sec?.contentType ?? "text");
+  const preset = $derived(sectionPreset(sec?.preset));
   const isRows = $derived(!["text", "divider", "photo"].includes(type));
   const filled = $derived(sec ? sec.items.filter((i) => i.trim()).length : 0);
 
@@ -16,7 +19,9 @@
     chips: { one: "chip", many: "chips", placeholder: "e.g. English", add: "Add chip" },
     table: { one: "row", many: "rows", placeholder: "Label — value", add: "Add row" },
   };
-  const w = $derived(WORDS[type] ?? WORDS.bullets);
+  const w = $derived(sec?.preset === "interests"
+    ? { one: "interest", many: "interests", placeholder: "e.g. Photography", add: "Add interest" }
+    : WORDS[type] ?? WORDS.bullets);
 
   let focusIndex = $state<number | null>(null);
   let inputs = $state<Record<number, HTMLInputElement | null>>({});
@@ -62,10 +67,13 @@
   <CollapsibleSection
     {sectionId}
     icon="bullet-handle"
-    count={isRows ? filled : undefined}
-    unit={isRows ? [w.one, w.many] : undefined}
+    count={sec.entries?.length ?? (isRows ? filled : undefined)}
+    unit={sec.entries ? (preset?.key === "languages" ? ["language", "languages"] : ["entry", "entries"])
+      : isRows ? [w.one, w.many] : undefined}
   >
-    {#if type === "text"}
+    {#if sec.entries && preset?.fields}
+      <PresetEntries {sec} {preset} />
+    {:else if type === "text"}
       <textarea
         class="input"
         rows="4"

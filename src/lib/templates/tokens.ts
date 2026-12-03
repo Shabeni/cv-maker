@@ -1,5 +1,5 @@
 import type {
-  ColorToken, ConfigTemplate, FontRole, ListStyle, RegionConfig, SectionKey, TextStyle,
+  ColorToken, ConfigTemplate, EntryStyle, FontRole, ListStyle, RegionConfig, SectionKey, TemplateStyles, TextStyle,
 } from "./types";
 
 // Turns a template config into CSS custom properties. Pure, so it is easy to test.
@@ -55,9 +55,22 @@ function listVars(t: ConfigTemplate, r: RegionConfig, s: ListStyle, prefix: "li"
 
 const toCss = (o: Record<string, string>) => Object.entries(o).map(([k, v]) => `${k}:${v}`).join(";");
 
+function entryStyle({ entry, text, bullets, sectionTitle }: TemplateStyles): EntryStyle {
+  return entry ?? {
+    titleSize: text.size, titleColor: sectionTitle.color, titleFont: sectionTitle.font,
+    separator: " — ", separatorColor: "muted", separatorFont: text.font,
+    orgSize: text.size, orgColor: text.color, orgFont: text.font,
+    metaSize: Math.min(text.size, bullets.size), metaColor: "muted", metaFont: text.font,
+    metaOpacity: 1, metaUppercase: false, metaTracking: 0,
+    headerGap: bullets.gap, innerGap: bullets.gap,
+    textSize: text.size, textLh: text.lh, textColor: text.color,
+  };
+}
+
 /** Variables set once on the template root (not colour-dependent). */
 export function rootVars(t: ConfigTemplate): string {
   const st = t.styles;
+  const e = entryStyle(st);
   const heading = `var(--doc-font-heading, ${t.fonts.heading})`;
   const title = font(t, st.sectionTitle.font);
   return toCss({
@@ -78,17 +91,17 @@ export function rootVars(t: ConfigTemplate): string {
     "--ch-padx": `${st.chips.padX}pt`, "--ch-pady": `${st.chips.padY}pt`, "--ch-gap": `${st.chips.gap}pt`,
     "--ch-ff": font(t, st.chips.font).ff, "--ch-fw": font(t, st.chips.font).fw,
     "--tb-size": sz(st.table.size), "--tb-lh": lh(st.table.lh), "--tb-gap": `${st.table.rowGap}pt`,
-    "--en-title-size": sz(st.entry.titleSize), "--en-org-size": sz(st.entry.orgSize),
-    "--en-meta-size": sz(st.entry.metaSize), "--en-text-size": sz(st.entry.textSize),
-    "--en-text-lh": lh(st.entry.textLh),
-    "--en-header-gap": `${st.entry.headerGap}pt`, "--en-inner-gap": `${st.entry.innerGap}pt`,
-    "--en-meta-opacity": String(st.entry.metaOpacity),
-    "--en-meta-tf": st.entry.metaUppercase ? "uppercase" : "none",
-    "--en-meta-tracking": `${st.entry.metaTracking}pt`,
-    "--en-sep": JSON.stringify(st.entry.separator),
-    "--en-meta-order": st.entry.metaFirst ? "-1" : "0",
-    "--en-line-dir": st.entry.stack ? "column" : "row",
-    "--en-sep-display": st.entry.stack ? "none" : "inline",
+    "--en-title-size": sz(e.titleSize), "--en-org-size": sz(e.orgSize),
+    "--en-meta-size": sz(e.metaSize), "--en-text-size": sz(e.textSize),
+    "--en-text-lh": lh(e.textLh),
+    "--en-header-gap": `${e.headerGap}pt`, "--en-inner-gap": `${e.innerGap}pt`,
+    "--en-meta-opacity": String(e.metaOpacity),
+    "--en-meta-tf": e.metaUppercase ? "uppercase" : "none",
+    "--en-meta-tracking": `${e.metaTracking}pt`,
+    "--en-sep": JSON.stringify(e.separator),
+    "--en-meta-order": e.metaFirst ? "-1" : "0",
+    "--en-line-dir": e.stack ? "column" : "row",
+    "--en-sep-display": e.stack ? "none" : "inline",
     "--tb-align": st.table.valueAlign ?? "left",
     "--tb-rule-w": st.table.rules === false ? "0" : "0.5pt",
     "--tb-label-fw": st.table.labelBold === false ? "400" : "600",
@@ -101,7 +114,7 @@ export function rootVars(t: ConfigTemplate): string {
 /** Variables for one region: its colours plus every type style resolved in those colours. */
 export function regionVars(t: ConfigTemplate, r: RegionConfig): string {
   const st = t.styles;
-  const e = st.entry;
+  const e = entryStyle(st);
   const title = font(t, st.sectionTitle.font);
   const out: Record<string, string> = {
     "--r-bg": r.background, "--r-text": r.text, "--r-body": r.body, "--r-muted": r.muted, "--r-accent": r.accent,

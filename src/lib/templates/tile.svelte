@@ -3,14 +3,15 @@
   import { data } from "$lib/state/index.svelte";
   import { visibleContact } from "$lib/state/contact.svelte";
   import icons from "$lib/icons";
-  import { layout } from "$lib/state/layout.svelte";
+  import { layout, blk, gapAnchor } from "$lib/state/layout.svelte";
+  import { hasLegacyListContent, itemsOf, presetEntriesOf, usesLegacyChips } from "./content.svelte";
 
   // Same kinds as before (phone, email, website, GitHub), in the saved order.
   const contact = $derived(visibleContact(["phone", "email", "website", "github"]));
 
   // Tile keeps its fixed grid; sections the user added are appended below it.
   const extra = $derived(
-    layout.sections.filter((s) => s.type === "list" && !s.hidden && s.items.some((i) => i.trim())),
+    layout.sections.filter((s) => s.type === "list" && !s.hidden && hasLegacyListContent(s)),
   );
 </script>
 
@@ -119,13 +120,51 @@
 </div>
 
   {#each extra as sec (sec.id)}
-    <section class="pl5" data-page-break={sec.pageBreak ? "true" : undefined}>
-      <h3 class="uppercase font-bold mb3">{sec.title ?? sec.defaultTitle}</h3>
-      <ul class="list-disc ml-5 text-sm tile-bullets">
-        {#each sec.items.filter((i) => i.trim()) as item}
-          <li>{item}</li>
-        {/each}
-      </ul>
+    {@const title = sec.title ?? sec.defaultTitle}
+    <section class="pl5" data-section={sec.id} data-section-title={title} data-page-break={sec.pageBreak ? "true" : undefined}
+      {@attach blk(`section:${sec.id}`, `Section · ${title}`)}
+      {@attach gapAnchor(`section:${sec.id}`, "section")}
+    >
+      <h3 class="uppercase font-bold mb3" {@attach blk(`title:${sec.id}`, "Section title")}>{title}</h3>
+      {#if sec.contentType === "entry"}
+        <div class="tile-entries">
+          {#each presetEntriesOf(sec) as row (row.id)}
+            <div data-preset-entry={row.id}
+              {@attach blk(`entry:${sec.id}:${row.id}`, "Entry")}
+              {@attach gapAnchor(`entry:${sec.id}:${row.id}`, "entry")}
+            >
+              {#if row.title || row.meta}
+                <div class="flex justify-between flex-wrap gap-x-3">
+                  {#if row.title}<span class="font-semibold text-lg">{row.title}</span>{/if}
+                  {#if row.meta}<span class="text-sm text-muted-fg ml-auto">{row.meta}</span>{/if}
+                </div>
+              {/if}
+              {#if row.org}<p class:mb2={row.bullets.length > 0}>{row.org}</p>{/if}
+              {#if row.bullets.length}
+                <ul class="list-disc ml-5 text-sm tile-bullets">
+                  {#each row.bullets as line, j}
+                    <li {@attach blk(`bullet:${sec.id}:${row.id}:${j}`, "Bullet point")}>{line}</li>
+                  {/each}
+                </ul>
+              {/if}
+              {#if row.text}<p class="text-sm preset-entry-detail">{row.text}</p>{/if}
+              {#if row.link}<a href={row.link.href} target="_blank" rel="noopener noreferrer">{row.link.text}</a>{/if}
+            </div>
+          {/each}
+        </div>
+      {:else if usesLegacyChips(sec)}
+        <ul class="frow flex-wrap preset-chips">
+          {#each itemsOf(sec) as item, j}
+            <li class="badge-outline brd-fg" {@attach blk(`chip:${sec.id}:${j}`, "Chip")}>{item.text}</li>
+          {/each}
+        </ul>
+      {:else}
+        <ul class="list-disc ml-5 text-sm tile-bullets">
+          {#each itemsOf(sec) as item}
+            <li>{item.text}</li>
+          {/each}
+        </ul>
+      {/if}
     </section>
   {/each}
 </div>
@@ -133,4 +172,5 @@
 <style>
   .tile { display: flex; flex-direction: column; gap: var(--gap-section, 24px); flex: 1; }
   .tile-bullets { display: flex; flex-direction: column; gap: var(--gap-bullet, 4px); }
+  .tile-entries { display: flex; flex-direction: column; gap: var(--gap-entry, 12px); }
 </style>
