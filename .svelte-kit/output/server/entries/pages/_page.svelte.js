@@ -1,5 +1,5 @@
-import { c as hash, F as FILENAME, e as escape_html, a as ensure_array_like, b as attr, f as element, d as derived, g as attr_class, i as attr_style, s as stringify, j as clsx, k as bind_props } from "../../chunks/index.js";
-import { b as data, n as normalizeContact, i as isStructuredLanguages, F as Fig_icon, r as resumeTitle, l as layout, c as icons, k as keyOf, e as renderTypeOf, p as photo, f as sectionsFor, g as setSectionRegion, h as setSectionDisplay, j as sectionById, m as editorTitle, o as isDisplayable, D as DISPLAY_OPTIONS, a as activeTemplate, q as deleteSection, C as CONTACT_META, u as ui, S as SPACING_LIMITS, t as FONT_FAMILIES, P as PRESETS, v as activePreset, s as session, w as canNudge, x as docStyle } from "../../chunks/active.svelte.js";
+import { c as hash, F as FILENAME, e as escape_html, a as ensure_array_like, b as attr, f as element, d as derived, g as attr_class, i as attr_style, s as stringify, j as clsx, k as bind_props, p as props_id } from "../../chunks/index.js";
+import { b as data, n as normalizeContact, i as isStructuredLanguages, c as cardId, F as Fig_icon, r as resumeTitle, l as layout, e as icons, k as keyOf, f as renderTypeOf, p as photo, g as sectionsFor, h as setSectionRegion, j as setSectionDisplay, m as deleteSection, o as sectionById, q as editorTitle, t as isDisplayable, D as DISPLAY_OPTIONS, a as activeTemplate, C as CONTACT_META, u as ui, S as SPACING_LIMITS, v as FONT_FAMILIES, P as PRESETS, w as activePreset, s as session, x as resetBlocks, y as canNudge, z as docStyle } from "../../chunks/active.svelte.js";
 import "clsx";
 import { p as push_element, a as pop_element, v as validate_snippet_args } from "../../chunks/dev.js";
 import { v as validate_dynamic_element_tag, a as validate_void_dynamic_element, p as prevent_snippet_stringification } from "../../chunks/root.js";
@@ -10,7 +10,7 @@ function html(value) {
   var open = `<!--${hash(html2)}-->`;
   return open + html2 + "<!---->";
 }
-const textAreaFormat = (x) => x?.split("\n")?.map((l) => l?.slice(2));
+const textAreaFormat = (x) => x?.split("\n").map((l) => l.slice(2)) ?? [];
 const formatUrl = (url2) => {
   if (url2?.startsWith("https")) {
     return url2?.replace("https://", "");
@@ -51,6 +51,28 @@ const SECTION_PRESETS = [
   { key: "interests", title: "Interests", type: "chips" }
 ];
 const sectionPreset = (key) => SECTION_PRESETS.find((p) => p.key === key);
+function hexColor(value) {
+  if (typeof value !== "string") return;
+  const hex = value.trim().toLowerCase();
+  if (/^#[0-9a-f]{6}$/.test(hex)) return hex;
+  if (/^#[0-9a-f]{3}$/.test(hex)) return `#${[...hex.slice(1)].map((c) => c + c).join("")}`;
+}
+const rgb = (color2) => color2.match(/[\d.]+/g)?.slice(0, 3).map(Number) ?? [];
+function computedHex(color2) {
+  const channels = rgb(color2);
+  return hexColor(color2) ?? (channels.length === 3 ? `#${channels.map((n) => Math.round(n).toString(16).padStart(2, "0")).join("")}` : "#000000");
+}
+function contrastRatio(color2, background) {
+  const luminance = (v) => {
+    const h = computedHex(v);
+    return [0.2126, 0.7152, 0.0722].reduce((sum, weight, i) => {
+      const c = parseInt(h.slice(1 + i * 2, 3 + i * 2), 16) / 255;
+      return sum + weight * (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+    }, 0);
+  };
+  const a = luminance(color2), b = luminance(background);
+  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+}
 const contactEntries = () => {
   if (!Array.isArray(data.contact)) data.contact = normalizeContact(void 0);
   return data.contact;
@@ -101,37 +123,39 @@ const url = (u) => /^https?:\/\//i.test(u) ? u : `https://${u}`;
 function contactItems() {
   return visibleContact().map((c) => {
     const v = c.value;
+    const blockId = `contact:${c.id}`;
     switch (c.kind) {
       case "website":
-        return { text: formatUrl(v), href: url(v) };
+        return { blockId, text: formatUrl(v), href: url(v) };
       case "email":
-        return { text: v, href: `mailto:${v}` };
+        return { blockId, text: v, href: `mailto:${v}` };
       case "phone":
-        return { text: v, href: `tel:${v.replace(/\s+/g, "")}` };
+        return { blockId, text: v, href: `tel:${v.replace(/\s+/g, "")}` };
       case "github":
-        return { text: `@${v}`, href: `https://github.com/${v}` };
+        return { blockId, text: `@${v}`, href: `https://github.com/${v}` };
       case "linkedin":
-        return { text: formatUrl(v), href: url(v) };
+        return { blockId, text: formatUrl(v), href: url(v) };
       case "custom": {
         const text = c.label ? `${c.label}: ${v}` : v;
-        return /^https?:\/\//i.test(v) ? { text, href: v } : { text };
+        return /^https?:\/\//i.test(v) ? { blockId, text, href: v } : { blockId, text };
       }
       default:
-        return { text: v };
+        return { blockId, text: v };
     }
   });
 }
 function itemsOf(sec) {
   if (sec.type === "contact") return contactItems();
   if (sec.type === "skills") {
-    return data.skills.filter((s) => s.name?.trim()).map((s) => ({ text: s.name }));
+    return data.skills.map((s, i) => ({ blockId: `skill:${cardId(s, i)}`, text: s.name ?? "" })).filter((item) => item.text.trim());
   }
   if (sec.preset === "languages" && sec.entries) {
     return sec.entries.map((entry) => ({
+      blockId: `item:${sec.id}:${entry.id}`,
       text: [entry.title?.trim(), entry.level?.trim()].filter(Boolean).join(" — ")
     })).filter((item) => item.text);
   }
-  return sec.items.filter((i) => i?.trim()).map((text) => ({ text }));
+  return sec.items.map((text, i) => ({ blockId: `item:${sec.id}:${sec.itemIds?.[i] ?? i}`, text })).filter((item) => item.text?.trim());
 }
 function textOf(sec, comma) {
   if (sec.type === "summary") return data.details.about ?? "";
@@ -165,7 +189,7 @@ function entriesOf(sec) {
   switch (sec.type) {
     case "experience":
       return data.workExp.map((w, i) => ({
-        id: String(i),
+        id: cardId(w, i),
         title: w.title ?? "",
         org: w.company ?? "",
         meta: w.date ?? "",
@@ -174,7 +198,7 @@ function entriesOf(sec) {
       }));
     case "education":
       return data.education.map((e, i) => ({
-        id: String(i),
+        id: cardId(e, i),
         title: e.qualification ?? "",
         org: e.institution ?? "",
         meta: e.date ?? "",
@@ -183,7 +207,7 @@ function entriesOf(sec) {
       }));
     case "projects":
       return data.projects.map((p, i) => ({
-        id: String(i),
+        id: cardId(p, i),
         title: p.name ?? "",
         org: p.link ? formatUrl(p.link) : "",
         meta: "",
@@ -356,15 +380,16 @@ function Default($$renderer, $$props) {
           const each_array_2 = ensure_array_like(data.workExp);
           for (let i = 0, $$length2 = each_array_2.length; i < $$length2; i++) {
             let work = each_array_2[i];
+            cardId(work, i);
             $$renderer2.push(`<div class="cv-entry svelte-1axzal8">`);
-            push_element($$renderer2, "div", 93, 14);
+            push_element($$renderer2, "div", 94, 14);
             $$renderer2.push(`<div class="cv-line svelte-1axzal8">`);
-            push_element($$renderer2, "div", 98, 16);
+            push_element($$renderer2, "div", 99, 16);
             $$renderer2.push(`<p class="cv-line-main svelte-1axzal8">`);
-            push_element($$renderer2, "p", 99, 18);
+            push_element($$renderer2, "p", 100, 18);
             if (work.title) {
               $$renderer2.push(`<!--[0--><strong class="svelte-1axzal8">`);
-              push_element($$renderer2, "strong", 100, 36);
+              push_element($$renderer2, "strong", 101, 36);
               $$renderer2.push(`${escape_html(work.title)}</strong>`);
               pop_element();
             } else {
@@ -373,7 +398,7 @@ function Default($$renderer, $$props) {
             $$renderer2.push(`<!--]--> `);
             if (work.title && work.company) {
               $$renderer2.push(`<!--[0--><span class="cv-dash svelte-1axzal8">`);
-              push_element($$renderer2, "span", 101, 52);
+              push_element($$renderer2, "span", 102, 52);
               $$renderer2.push(`—</span>`);
               pop_element();
             } else {
@@ -382,7 +407,7 @@ function Default($$renderer, $$props) {
             $$renderer2.push(`<!--]--> `);
             if (work.company) {
               $$renderer2.push(`<!--[0--><span class="cv-sub svelte-1axzal8">`);
-              push_element($$renderer2, "span", 102, 38);
+              push_element($$renderer2, "span", 103, 38);
               $$renderer2.push(`${escape_html(work.company)}</span>`);
               pop_element();
             } else {
@@ -391,19 +416,19 @@ function Default($$renderer, $$props) {
             $$renderer2.push(`<!--]--></p>`);
             pop_element();
             $$renderer2.push(` <span class="cv-date svelte-1axzal8">`);
-            push_element($$renderer2, "span", 104, 18);
+            push_element($$renderer2, "span", 105, 18);
             $$renderer2.push(`${escape_html(work.date)}</span>`);
             pop_element();
             $$renderer2.push(`</div>`);
             pop_element();
             $$renderer2.push(` <ul class="cv-bullets svelte-1axzal8">`);
-            push_element($$renderer2, "ul", 106, 16);
+            push_element($$renderer2, "ul", 107, 16);
             $$renderer2.push(`<!--[-->`);
             const each_array_3 = ensure_array_like(bullets(work.desc));
             for (let j = 0, $$length3 = each_array_3.length; j < $$length3; j++) {
               let line = each_array_3[j];
               $$renderer2.push(`<li>`);
-              push_element($$renderer2, "li", 108, 20);
+              push_element($$renderer2, "li", 109, 20);
               $$renderer2.push(`${escape_html(line)}.</li>`);
               pop_element();
             }
@@ -416,18 +441,19 @@ function Default($$renderer, $$props) {
           pop_element();
         } else if (sec.type === "education") {
           $$renderer2.push(`<!--[2--><div class="cv-body svelte-1axzal8">`);
-          push_element($$renderer2, "div", 115, 10);
+          push_element($$renderer2, "div", 116, 10);
           $$renderer2.push(`<!--[-->`);
           const each_array_4 = ensure_array_like(data.education);
           for (let i = 0, $$length2 = each_array_4.length; i < $$length2; i++) {
             let edu = each_array_4[i];
+            cardId(edu, i);
             $$renderer2.push(`<div class="cv-line svelte-1axzal8">`);
-            push_element($$renderer2, "div", 117, 14);
+            push_element($$renderer2, "div", 119, 14);
             $$renderer2.push(`<p class="cv-line-main svelte-1axzal8">`);
-            push_element($$renderer2, "p", 122, 16);
+            push_element($$renderer2, "p", 124, 16);
             if (edu.institution) {
               $$renderer2.push(`<!--[0--><strong class="svelte-1axzal8">`);
-              push_element($$renderer2, "strong", 123, 39);
+              push_element($$renderer2, "strong", 125, 39);
               $$renderer2.push(`${escape_html(edu.institution)}</strong>`);
               pop_element();
             } else {
@@ -436,7 +462,7 @@ function Default($$renderer, $$props) {
             $$renderer2.push(`<!--]--> `);
             if (edu.institution && edu.qualification) {
               $$renderer2.push(`<!--[0--><span class="cv-dash svelte-1axzal8">`);
-              push_element($$renderer2, "span", 124, 60);
+              push_element($$renderer2, "span", 126, 60);
               $$renderer2.push(`•</span>`);
               pop_element();
             } else {
@@ -445,7 +471,7 @@ function Default($$renderer, $$props) {
             $$renderer2.push(`<!--]--> `);
             if (edu.qualification) {
               $$renderer2.push(`<!--[0--><span class="cv-sub svelte-1axzal8">`);
-              push_element($$renderer2, "span", 125, 41);
+              push_element($$renderer2, "span", 127, 41);
               $$renderer2.push(`${escape_html(edu.qualification)}</span>`);
               pop_element();
             } else {
@@ -454,7 +480,7 @@ function Default($$renderer, $$props) {
             $$renderer2.push(`<!--]--></p>`);
             pop_element();
             $$renderer2.push(` <span class="cv-date svelte-1axzal8">`);
-            push_element($$renderer2, "span", 127, 16);
+            push_element($$renderer2, "span", 129, 16);
             $$renderer2.push(`${escape_html(edu.date)}</span>`);
             pop_element();
             $$renderer2.push(`</div>`);
@@ -464,21 +490,21 @@ function Default($$renderer, $$props) {
           pop_element();
         } else if (sec.type === "skills") {
           $$renderer2.push(`<!--[3--><ul class="cv-skills svelte-1axzal8">`);
-          push_element($$renderer2, "ul", 132, 10);
+          push_element($$renderer2, "ul", 134, 10);
           $$renderer2.push(`<!--[-->`);
           const each_array_5 = ensure_array_like(data.skills);
           for (let i = 0, $$length2 = each_array_5.length; i < $$length2; i++) {
             let skill = each_array_5[i];
             $$renderer2.push(`<li class="cv-skill svelte-1axzal8">`);
-            push_element($$renderer2, "li", 134, 14);
+            push_element($$renderer2, "li", 136, 14);
             if (skill.icon) {
               $$renderer2.push(`<!--[0--><span class="cv-skill-icon svelte-1axzal8">`);
-              push_element($$renderer2, "span", 136, 18);
+              push_element($$renderer2, "span", 138, 18);
               $$renderer2.push(`${html(skill.icon)}</span>`);
               pop_element();
             } else {
               $$renderer2.push(`<!--[-1--><span class="cv-skill-dot svelte-1axzal8">`);
-              push_element($$renderer2, "span", 138, 18);
+              push_element($$renderer2, "span", 140, 18);
               $$renderer2.push(`</span>`);
               pop_element();
             }
@@ -489,15 +515,16 @@ function Default($$renderer, $$props) {
           pop_element();
         } else if (sec.type === "projects") {
           $$renderer2.push(`<!--[4--><div class="cv-projects svelte-1axzal8">`);
-          push_element($$renderer2, "div", 145, 10);
+          push_element($$renderer2, "div", 147, 10);
           $$renderer2.push(`<!--[-->`);
           const each_array_6 = ensure_array_like(data.projects);
           for (let i = 0, $$length2 = each_array_6.length; i < $$length2; i++) {
             let project = each_array_6[i];
+            cardId(project, i);
             const $$tag = project.link ? "a" : "div";
             validate_dynamic_element_tag(() => $$tag);
             validate_void_dynamic_element(() => $$tag);
-            push_element($$renderer2, $$tag, 147, 14);
+            push_element($$renderer2, $$tag, 150, 14);
             element(
               $$renderer2,
               $$tag,
@@ -506,7 +533,7 @@ function Default($$renderer, $$props) {
               },
               () => {
                 $$renderer2.push(`<span class="cv-project-title svelte-1axzal8">`);
-                push_element($$renderer2, "span", 154, 16);
+                push_element($$renderer2, "span", 157, 16);
                 $$renderer2.push(`${escape_html(project.name)} `);
                 if (project.link) {
                   $$renderer2.push("<!--[0-->");
@@ -517,7 +544,7 @@ function Default($$renderer, $$props) {
                 $$renderer2.push(`<!--]--></span>`);
                 pop_element();
                 $$renderer2.push(` <span class="cv-project-desc svelte-1axzal8">`);
-                push_element($$renderer2, "span", 158, 16);
+                push_element($$renderer2, "span", 161, 16);
                 $$renderer2.push(`${escape_html(project.desc)}</span>`);
                 pop_element();
               }
@@ -528,22 +555,22 @@ function Default($$renderer, $$props) {
           pop_element();
         } else if (sec.contentType === "entry") {
           $$renderer2.push(`<!--[5--><div class="cv-body svelte-1axzal8">`);
-          push_element($$renderer2, "div", 163, 10);
+          push_element($$renderer2, "div", 166, 10);
           $$renderer2.push(`<!--[-->`);
           const each_array_7 = ensure_array_like(presetEntriesOf(sec));
           for (let $$index_7 = 0, $$length2 = each_array_7.length; $$index_7 < $$length2; $$index_7++) {
             let row = each_array_7[$$index_7];
             $$renderer2.push(`<div class="cv-entry svelte-1axzal8"${attr("data-preset-entry", row.id)}>`);
-            push_element($$renderer2, "div", 165, 14);
+            push_element($$renderer2, "div", 168, 14);
             if (row.title || row.org || row.meta) {
               $$renderer2.push(`<!--[0--><div class="cv-line svelte-1axzal8">`);
-              push_element($$renderer2, "div", 170, 18);
+              push_element($$renderer2, "div", 173, 18);
               if (row.title || row.org) {
                 $$renderer2.push(`<!--[0--><p class="cv-line-main svelte-1axzal8">`);
-                push_element($$renderer2, "p", 172, 22);
+                push_element($$renderer2, "p", 175, 22);
                 if (row.title) {
                   $$renderer2.push(`<!--[0--><strong class="svelte-1axzal8">`);
-                  push_element($$renderer2, "strong", 173, 39);
+                  push_element($$renderer2, "strong", 176, 39);
                   $$renderer2.push(`${escape_html(row.title)}</strong>`);
                   pop_element();
                 } else {
@@ -552,7 +579,7 @@ function Default($$renderer, $$props) {
                 $$renderer2.push(`<!--]--> `);
                 if (row.title && row.org) {
                   $$renderer2.push(`<!--[0--><span class="cv-dash svelte-1axzal8">`);
-                  push_element($$renderer2, "span", 174, 50);
+                  push_element($$renderer2, "span", 177, 50);
                   $$renderer2.push(`—</span>`);
                   pop_element();
                 } else {
@@ -561,7 +588,7 @@ function Default($$renderer, $$props) {
                 $$renderer2.push(`<!--]--> `);
                 if (row.org) {
                   $$renderer2.push(`<!--[0--><span class="cv-sub svelte-1axzal8">`);
-                  push_element($$renderer2, "span", 175, 37);
+                  push_element($$renderer2, "span", 178, 37);
                   $$renderer2.push(`${escape_html(row.org)}</span>`);
                   pop_element();
                 } else {
@@ -575,7 +602,7 @@ function Default($$renderer, $$props) {
               $$renderer2.push(`<!--]--> `);
               if (row.meta) {
                 $$renderer2.push(`<!--[0--><span class="cv-date svelte-1axzal8">`);
-                push_element($$renderer2, "span", 178, 34);
+                push_element($$renderer2, "span", 181, 34);
                 $$renderer2.push(`${escape_html(row.meta)}</span>`);
                 pop_element();
               } else {
@@ -589,13 +616,13 @@ function Default($$renderer, $$props) {
             $$renderer2.push(`<!--]--> `);
             if (row.bullets.length) {
               $$renderer2.push(`<!--[0--><ul class="cv-bullets svelte-1axzal8">`);
-              push_element($$renderer2, "ul", 182, 18);
+              push_element($$renderer2, "ul", 185, 18);
               $$renderer2.push(`<!--[-->`);
               const each_array_8 = ensure_array_like(row.bullets);
               for (let j = 0, $$length3 = each_array_8.length; j < $$length3; j++) {
                 let line = each_array_8[j];
                 $$renderer2.push(`<li>`);
-                push_element($$renderer2, "li", 184, 22);
+                push_element($$renderer2, "li", 187, 22);
                 $$renderer2.push(`${escape_html(line)}</li>`);
                 pop_element();
               }
@@ -607,7 +634,7 @@ function Default($$renderer, $$props) {
             $$renderer2.push(`<!--]--> `);
             if (row.text) {
               $$renderer2.push(`<!--[0--><p class="cv-summary preset-entry-detail svelte-1axzal8">`);
-              push_element($$renderer2, "p", 188, 30);
+              push_element($$renderer2, "p", 191, 30);
               $$renderer2.push(`${escape_html(row.text)}</p>`);
               pop_element();
             } else {
@@ -616,7 +643,7 @@ function Default($$renderer, $$props) {
             $$renderer2.push(`<!--]--> `);
             if (row.link) {
               $$renderer2.push(`<!--[0--><a class="cv-sub preset-entry-link svelte-1axzal8"${attr("href", row.link.href)} target="_blank" rel="noopener noreferrer">`);
-              push_element($$renderer2, "a", 190, 18);
+              push_element($$renderer2, "a", 193, 18);
               $$renderer2.push(`${escape_html(row.link.text)}</a>`);
               pop_element();
             } else {
@@ -629,13 +656,13 @@ function Default($$renderer, $$props) {
           pop_element();
         } else if (usesLegacyChips(sec)) {
           $$renderer2.push(`<!--[6--><ul class="cv-skills preset-chips svelte-1axzal8">`);
-          push_element($$renderer2, "ul", 196, 10);
+          push_element($$renderer2, "ul", 199, 10);
           $$renderer2.push(`<!--[-->`);
           const each_array_9 = ensure_array_like(itemsOf(sec));
-          for (let j = 0, $$length2 = each_array_9.length; j < $$length2; j++) {
-            let item = each_array_9[j];
+          for (let $$index_8 = 0, $$length2 = each_array_9.length; $$index_8 < $$length2; $$index_8++) {
+            let item = each_array_9[$$index_8];
             $$renderer2.push(`<li class="cv-skill svelte-1axzal8">`);
-            push_element($$renderer2, "li", 198, 14);
+            push_element($$renderer2, "li", 201, 14);
             $$renderer2.push(`${escape_html(item.text)}</li>`);
             pop_element();
           }
@@ -643,13 +670,13 @@ function Default($$renderer, $$props) {
           pop_element();
         } else {
           $$renderer2.push(`<!--[-1--><ul class="cv-bullets cv-list svelte-1axzal8">`);
-          push_element($$renderer2, "ul", 202, 10);
+          push_element($$renderer2, "ul", 205, 10);
           $$renderer2.push(`<!--[-->`);
           const each_array_10 = ensure_array_like(itemsOf(sec));
-          for (let j = 0, $$length2 = each_array_10.length; j < $$length2; j++) {
-            let item = each_array_10[j];
+          for (let $$index_9 = 0, $$length2 = each_array_10.length; $$index_9 < $$length2; $$index_9++) {
+            let item = each_array_10[$$index_9];
             $$renderer2.push(`<li class="svelte-1axzal8">`);
-            push_element($$renderer2, "li", 204, 14);
+            push_element($$renderer2, "li", 207, 14);
             $$renderer2.push(`${escape_html(item.text)}</li>`);
             pop_element();
           }
@@ -662,13 +689,13 @@ function Default($$renderer, $$props) {
       $$renderer2.push(`<!--]--></div>`);
       pop_element();
       $$renderer2.push(` <footer class="cv-footer svelte-1axzal8">`);
-      push_element($$renderer2, "footer", 212, 2);
+      push_element($$renderer2, "footer", 215, 2);
       $$renderer2.push(`<span>`);
-      push_element($$renderer2, "span", 213, 4);
+      push_element($$renderer2, "span", 216, 4);
       $$renderer2.push(`${escape_html(footerName())}</span>`);
       pop_element();
       $$renderer2.push(` <span>`);
-      push_element($$renderer2, "span", 214, 4);
+      push_element($$renderer2, "span", 217, 4);
       $$renderer2.push(`A4 • ${escape_html(paper.pages)} ${escape_html("page")}</span>`);
       pop_element();
       $$renderer2.push(`</footer>`);
@@ -746,8 +773,8 @@ function Minimal($$renderer, $$props) {
       }
       $$renderer2.push(`<!--]--> <!--[-->`);
       const each_array_1 = ensure_array_like(shown());
-      for (let $$index_9 = 0, $$length = each_array_1.length; $$index_9 < $$length; $$index_9++) {
-        let sec = each_array_1[$$index_9];
+      for (let $$index_10 = 0, $$length = each_array_1.length; $$index_10 < $$length; $$index_10++) {
+        let sec = each_array_1[$$index_10];
         const title = resumeTitle(sec, "minimal");
         $$renderer2.push(`<section class="min-section svelte-kh1mbi"${attr("data-section", sec.id)}${attr("data-section-title", title)}${attr("data-page-break", sec.pageBreak ? "true" : void 0)}>`);
         push_element($$renderer2, "section", 49, 4);
@@ -771,32 +798,33 @@ function Minimal($$renderer, $$props) {
           const each_array_2 = ensure_array_like(data.workExp);
           for (let i = 0, $$length2 = each_array_2.length; i < $$length2; i++) {
             let work = each_array_2[i];
+            cardId(work, i);
             $$renderer2.push(`<div>`);
-            push_element($$renderer2, "div", 65, 12);
+            push_element($$renderer2, "div", 66, 12);
             $$renderer2.push(`<div class="frow justify-between">`);
-            push_element($$renderer2, "div", 69, 14);
+            push_element($$renderer2, "div", 70, 14);
             $$renderer2.push(`<h3 class="text-xl font-semibold">`);
-            push_element($$renderer2, "h3", 70, 16);
+            push_element($$renderer2, "h3", 71, 16);
             $$renderer2.push(`${escape_html(work.title)}</h3>`);
             pop_element();
             $$renderer2.push(` <span>`);
-            push_element($$renderer2, "span", 71, 16);
+            push_element($$renderer2, "span", 72, 16);
             $$renderer2.push(`${escape_html(work.date)}</span>`);
             pop_element();
             $$renderer2.push(`</div>`);
             pop_element();
             $$renderer2.push(` <p class="text-lg">`);
-            push_element($$renderer2, "p", 73, 14);
+            push_element($$renderer2, "p", 74, 14);
             $$renderer2.push(`${escape_html(work.company)}</p>`);
             pop_element();
             $$renderer2.push(` <ul class="list-disc ml5 min-bullets svelte-kh1mbi">`);
-            push_element($$renderer2, "ul", 75, 14);
+            push_element($$renderer2, "ul", 76, 14);
             $$renderer2.push(`<!--[-->`);
             const each_array_3 = ensure_array_like(textAreaFormat(work.desc ?? ""));
             for (let j = 0, $$length3 = each_array_3.length; j < $$length3; j++) {
               let line = each_array_3[j];
               $$renderer2.push(`<li>`);
-              push_element($$renderer2, "li", 77, 18);
+              push_element($$renderer2, "li", 78, 18);
               $$renderer2.push(`${escape_html(line)}</li>`);
               pop_element();
             }
@@ -809,18 +837,19 @@ function Minimal($$renderer, $$props) {
           pop_element();
         } else if (sec.type === "education") {
           $$renderer2.push(`<!--[2--><div class="min-body svelte-kh1mbi">`);
-          push_element($$renderer2, "div", 84, 8);
+          push_element($$renderer2, "div", 85, 8);
           $$renderer2.push(`<!--[-->`);
           const each_array_4 = ensure_array_like(data.education);
           for (let i = 0, $$length2 = each_array_4.length; i < $$length2; i++) {
             let edu = each_array_4[i];
+            cardId(edu, i);
             $$renderer2.push(`<div class="education-entry svelte-kh1mbi">`);
-            push_element($$renderer2, "div", 86, 12);
+            push_element($$renderer2, "div", 88, 12);
             $$renderer2.push(`<div>`);
-            push_element($$renderer2, "div", 91, 14);
+            push_element($$renderer2, "div", 93, 14);
             if (edu.institution) {
               $$renderer2.push(`<!--[0--><h3 class="text-xl font-semibold">`);
-              push_element($$renderer2, "h3", 93, 18);
+              push_element($$renderer2, "h3", 95, 18);
               $$renderer2.push(`${escape_html(edu.institution)}</h3>`);
               pop_element();
             } else {
@@ -829,7 +858,7 @@ function Minimal($$renderer, $$props) {
             $$renderer2.push(`<!--]--> `);
             if (edu.qualification) {
               $$renderer2.push(`<!--[0--><p class="text-lg">`);
-              push_element($$renderer2, "p", 96, 18);
+              push_element($$renderer2, "p", 98, 18);
               $$renderer2.push(`${escape_html(edu.qualification)}</p>`);
               pop_element();
             } else {
@@ -838,7 +867,7 @@ function Minimal($$renderer, $$props) {
             $$renderer2.push(`<!--]--></div>`);
             pop_element();
             $$renderer2.push(` <span class="education-date svelte-kh1mbi">`);
-            push_element($$renderer2, "span", 99, 14);
+            push_element($$renderer2, "span", 101, 14);
             $$renderer2.push(`${escape_html(edu.date)}</span>`);
             pop_element();
             $$renderer2.push(`</div>`);
@@ -848,28 +877,42 @@ function Minimal($$renderer, $$props) {
           pop_element();
         } else if (sec.type === "skills") {
           $$renderer2.push(`<!--[3--><p>`);
-          push_element($$renderer2, "p", 104, 8);
-          $$renderer2.push(`${escape_html(data.skills.map((s) => s.name).join(", "))}</p>`);
+          push_element($$renderer2, "p", 106, 8);
+          $$renderer2.push(`<!--[-->`);
+          const each_array_5 = ensure_array_like(data.skills);
+          for (let i = 0, $$length2 = each_array_5.length; i < $$length2; i++) {
+            let skill = each_array_5[i];
+            $$renderer2.push(`<span>`);
+            push_element($$renderer2, "span", 106, 42);
+            $$renderer2.push(`${escape_html((skill.name ?? "") + (i < data.skills.length - 1 ? ", " : ""))}</span>`);
+            pop_element();
+          }
+          $$renderer2.push(`<!--]--></p>`);
           pop_element();
         } else if (sec.type === "projects") {
           $$renderer2.push(`<!--[4--><div class="min-body svelte-kh1mbi">`);
-          push_element($$renderer2, "div", 106, 8);
+          push_element($$renderer2, "div", 108, 8);
           $$renderer2.push(`<!--[-->`);
-          const each_array_5 = ensure_array_like(data.projects);
-          for (let i = 0, $$length2 = each_array_5.length; i < $$length2; i++) {
-            let x = each_array_5[i];
+          const each_array_6 = ensure_array_like(data.projects);
+          for (let i = 0, $$length2 = each_array_6.length; i < $$length2; i++) {
+            let x = each_array_6[i];
+            cardId(x, i);
             $$renderer2.push(`<div>`);
-            push_element($$renderer2, "div", 108, 12);
+            push_element($$renderer2, "div", 111, 12);
             $$renderer2.push(`<h4 class="frow">`);
-            push_element($$renderer2, "h4", 112, 14);
-            $$renderer2.push(`${escape_html(x.name)} <a class="ml-auto"${attr("href", x.link)} target="_blank">`);
-            push_element($$renderer2, "a", 113, 25);
+            push_element($$renderer2, "h4", 115, 14);
+            $$renderer2.push(`<span>`);
+            push_element($$renderer2, "span", 116, 16);
+            $$renderer2.push(`${escape_html(x.name)}</span>`);
+            pop_element();
+            $$renderer2.push(` <a class="ml-auto"${attr("href", x.link)} target="_blank">`);
+            push_element($$renderer2, "a", 116, 95);
             $$renderer2.push(`Link</a>`);
             pop_element();
             $$renderer2.push(`</h4>`);
             pop_element();
             $$renderer2.push(` <p>`);
-            push_element($$renderer2, "p", 115, 14);
+            push_element($$renderer2, "p", 118, 14);
             $$renderer2.push(`${escape_html(x.desc)}</p>`);
             pop_element();
             $$renderer2.push(`</div>`);
@@ -879,19 +922,19 @@ function Minimal($$renderer, $$props) {
           pop_element();
         } else if (sec.contentType === "entry") {
           $$renderer2.push(`<!--[5--><div class="min-body svelte-kh1mbi">`);
-          push_element($$renderer2, "div", 120, 8);
+          push_element($$renderer2, "div", 123, 8);
           $$renderer2.push(`<!--[-->`);
-          const each_array_6 = ensure_array_like(presetEntriesOf(sec));
-          for (let $$index_6 = 0, $$length2 = each_array_6.length; $$index_6 < $$length2; $$index_6++) {
-            let row = each_array_6[$$index_6];
+          const each_array_7 = ensure_array_like(presetEntriesOf(sec));
+          for (let $$index_7 = 0, $$length2 = each_array_7.length; $$index_7 < $$length2; $$index_7++) {
+            let row = each_array_7[$$index_7];
             $$renderer2.push(`<div${attr("data-preset-entry", row.id)}>`);
-            push_element($$renderer2, "div", 122, 12);
+            push_element($$renderer2, "div", 125, 12);
             if (row.title || row.meta) {
               $$renderer2.push(`<!--[0--><div class="frow justify-between flex-wrap">`);
-              push_element($$renderer2, "div", 127, 16);
+              push_element($$renderer2, "div", 130, 16);
               if (row.title) {
                 $$renderer2.push(`<!--[0--><h3 class="text-xl font-semibold">`);
-                push_element($$renderer2, "h3", 128, 33);
+                push_element($$renderer2, "h3", 131, 33);
                 $$renderer2.push(`${escape_html(row.title)}</h3>`);
                 pop_element();
               } else {
@@ -900,7 +943,7 @@ function Minimal($$renderer, $$props) {
               $$renderer2.push(`<!--]--> `);
               if (row.meta) {
                 $$renderer2.push(`<!--[0--><span class="ml-auto text-right">`);
-                push_element($$renderer2, "span", 129, 32);
+                push_element($$renderer2, "span", 132, 32);
                 $$renderer2.push(`${escape_html(row.meta)}</span>`);
                 pop_element();
               } else {
@@ -914,7 +957,7 @@ function Minimal($$renderer, $$props) {
             $$renderer2.push(`<!--]--> `);
             if (row.org) {
               $$renderer2.push(`<!--[0--><p class="text-lg">`);
-              push_element($$renderer2, "p", 132, 27);
+              push_element($$renderer2, "p", 135, 27);
               $$renderer2.push(`${escape_html(row.org)}</p>`);
               pop_element();
             } else {
@@ -923,13 +966,13 @@ function Minimal($$renderer, $$props) {
             $$renderer2.push(`<!--]--> `);
             if (row.bullets.length) {
               $$renderer2.push(`<!--[0--><ul class="list-disc ml5 min-bullets svelte-kh1mbi">`);
-              push_element($$renderer2, "ul", 134, 16);
+              push_element($$renderer2, "ul", 137, 16);
               $$renderer2.push(`<!--[-->`);
-              const each_array_7 = ensure_array_like(row.bullets);
-              for (let j = 0, $$length3 = each_array_7.length; j < $$length3; j++) {
-                let line = each_array_7[j];
+              const each_array_8 = ensure_array_like(row.bullets);
+              for (let j = 0, $$length3 = each_array_8.length; j < $$length3; j++) {
+                let line = each_array_8[j];
                 $$renderer2.push(`<li>`);
-                push_element($$renderer2, "li", 136, 20);
+                push_element($$renderer2, "li", 139, 20);
                 $$renderer2.push(`${escape_html(line)}</li>`);
                 pop_element();
               }
@@ -941,7 +984,7 @@ function Minimal($$renderer, $$props) {
             $$renderer2.push(`<!--]--> `);
             if (row.text) {
               $$renderer2.push(`<!--[0--><p class="preset-entry-detail">`);
-              push_element($$renderer2, "p", 140, 28);
+              push_element($$renderer2, "p", 143, 28);
               $$renderer2.push(`${escape_html(row.text)}</p>`);
               pop_element();
             } else {
@@ -950,7 +993,7 @@ function Minimal($$renderer, $$props) {
             $$renderer2.push(`<!--]--> `);
             if (row.link) {
               $$renderer2.push(`<!--[0--><a${attr("href", row.link.href)} target="_blank" rel="noopener noreferrer">`);
-              push_element($$renderer2, "a", 141, 28);
+              push_element($$renderer2, "a", 144, 28);
               $$renderer2.push(`${escape_html(row.link.text)}</a>`);
               pop_element();
             } else {
@@ -963,13 +1006,13 @@ function Minimal($$renderer, $$props) {
           pop_element();
         } else if (usesLegacyChips(sec)) {
           $$renderer2.push(`<!--[6--><ul class="frow flex-wrap preset-chips">`);
-          push_element($$renderer2, "ul", 146, 8);
+          push_element($$renderer2, "ul", 149, 8);
           $$renderer2.push(`<!--[-->`);
-          const each_array_8 = ensure_array_like(itemsOf(sec));
-          for (let j = 0, $$length2 = each_array_8.length; j < $$length2; j++) {
-            let item = each_array_8[j];
+          const each_array_9 = ensure_array_like(itemsOf(sec));
+          for (let $$index_8 = 0, $$length2 = each_array_9.length; $$index_8 < $$length2; $$index_8++) {
+            let item = each_array_9[$$index_8];
             $$renderer2.push(`<li class="border brd-fg px-2">`);
-            push_element($$renderer2, "li", 148, 12);
+            push_element($$renderer2, "li", 151, 12);
             $$renderer2.push(`${escape_html(item.text)}</li>`);
             pop_element();
           }
@@ -977,13 +1020,13 @@ function Minimal($$renderer, $$props) {
           pop_element();
         } else {
           $$renderer2.push(`<!--[-1--><ul class="list-disc ml5 min-bullets svelte-kh1mbi">`);
-          push_element($$renderer2, "ul", 152, 8);
+          push_element($$renderer2, "ul", 155, 8);
           $$renderer2.push(`<!--[-->`);
-          const each_array_9 = ensure_array_like(itemsOf(sec));
-          for (let j = 0, $$length2 = each_array_9.length; j < $$length2; j++) {
-            let item = each_array_9[j];
+          const each_array_10 = ensure_array_like(itemsOf(sec));
+          for (let $$index_9 = 0, $$length2 = each_array_10.length; $$index_9 < $$length2; $$index_9++) {
+            let item = each_array_10[$$index_9];
             $$renderer2.push(`<li>`);
-            push_element($$renderer2, "li", 154, 12);
+            push_element($$renderer2, "li", 157, 12);
             $$renderer2.push(`${escape_html(item.text)}</li>`);
             pop_element();
           }
@@ -1085,26 +1128,27 @@ function Tile($$renderer, $$props) {
       push_element($$renderer2, "div", 61, 4);
       $$renderer2.push(`<!--[-->`);
       const each_array_1 = ensure_array_like(data.education);
-      for (let $$index_1 = 0, $$length = each_array_1.length; $$index_1 < $$length; $$index_1++) {
-        let edu = each_array_1[$$index_1];
+      for (let i = 0, $$length = each_array_1.length; i < $$length; i++) {
+        let edu = each_array_1[i];
+        cardId(edu, i);
         $$renderer2.push(`<div>`);
-        push_element($$renderer2, "div", 63, 8);
+        push_element($$renderer2, "div", 64, 8);
         $$renderer2.push(`<p class="font-semibold">`);
-        push_element($$renderer2, "p", 64, 10);
+        push_element($$renderer2, "p", 65, 10);
         $$renderer2.push(`${escape_html(edu.institution)}</p>`);
         pop_element();
         $$renderer2.push(` <p class="text-sm">`);
-        push_element($$renderer2, "p", 65, 10);
+        push_element($$renderer2, "p", 66, 10);
         $$renderer2.push(`${escape_html(edu.qualification)}</p>`);
         pop_element();
         $$renderer2.push(` <p class="text-xs text-muted-fg">`);
-        push_element($$renderer2, "p", 66, 10);
+        push_element($$renderer2, "p", 67, 10);
         $$renderer2.push(`${escape_html(edu.date)}</p>`);
         pop_element();
         $$renderer2.push(` `);
         if (edu.gpa) {
           $$renderer2.push(`<!--[0--><p class="text-xs">`);
-          push_element($$renderer2, "p", 68, 12);
+          push_element($$renderer2, "p", 69, 12);
           $$renderer2.push(`GPA: ${escape_html(edu.gpa)}</p>`);
           pop_element();
         } else {
@@ -1118,41 +1162,42 @@ function Tile($$renderer, $$props) {
       $$renderer2.push(`</section>`);
       pop_element();
       $$renderer2.push(` <section class="row-span-2 !pl5 flex flex-col gap3">`);
-      push_element($$renderer2, "section", 75, 2);
+      push_element($$renderer2, "section", 76, 2);
       $$renderer2.push(`<h3 class="uppercase font-bold -mb-2">`);
-      push_element($$renderer2, "h3", 76, 4);
+      push_element($$renderer2, "h3", 77, 4);
       $$renderer2.push(`Work Experience</h3>`);
       pop_element();
       $$renderer2.push(` <!--[-->`);
       const each_array_2 = ensure_array_like(data.workExp);
-      for (let $$index_3 = 0, $$length = each_array_2.length; $$index_3 < $$length; $$index_3++) {
-        let work = each_array_2[$$index_3];
+      for (let i = 0, $$length = each_array_2.length; i < $$length; i++) {
+        let work = each_array_2[i];
+        cardId(work, i);
         $$renderer2.push(`<div>`);
-        push_element($$renderer2, "div", 78, 6);
+        push_element($$renderer2, "div", 80, 6);
         $$renderer2.push(`<div class="flex justify-between">`);
-        push_element($$renderer2, "div", 79, 8);
+        push_element($$renderer2, "div", 81, 8);
         $$renderer2.push(`<span class="font-semibold text-lg">`);
-        push_element($$renderer2, "span", 80, 10);
+        push_element($$renderer2, "span", 82, 10);
         $$renderer2.push(`${escape_html(work.title)}</span>`);
         pop_element();
         $$renderer2.push(` <span class="text-sm text-muted-fg">`);
-        push_element($$renderer2, "span", 81, 10);
+        push_element($$renderer2, "span", 83, 10);
         $$renderer2.push(`${escape_html(work.date)}</span>`);
         pop_element();
         $$renderer2.push(`</div>`);
         pop_element();
         $$renderer2.push(` <p class="mb2">`);
-        push_element($$renderer2, "p", 83, 8);
+        push_element($$renderer2, "p", 85, 8);
         $$renderer2.push(`${escape_html(work.company)}</p>`);
         pop_element();
         $$renderer2.push(` <ul class="list-disc ml-5 text-sm space-y-1">`);
-        push_element($$renderer2, "ul", 84, 8);
+        push_element($$renderer2, "ul", 86, 8);
         $$renderer2.push(`<!--[-->`);
         const each_array_3 = ensure_array_like(textAreaFormat(work.desc));
-        for (let $$index_2 = 0, $$length2 = each_array_3.length; $$index_2 < $$length2; $$index_2++) {
-          let line = each_array_3[$$index_2];
+        for (let j = 0, $$length2 = each_array_3.length; j < $$length2; j++) {
+          let line = each_array_3[j];
           $$renderer2.push(`<li>`);
-          push_element($$renderer2, "li", 86, 12);
+          push_element($$renderer2, "li", 88, 12);
           $$renderer2.push(`${escape_html(line)}</li>`);
           pop_element();
         }
@@ -1164,19 +1209,19 @@ function Tile($$renderer, $$props) {
       $$renderer2.push(`<!--]--></section>`);
       pop_element();
       $$renderer2.push(` <section class="flex flex-col gap3 border-r border-fg">`);
-      push_element($$renderer2, "section", 93, 2);
+      push_element($$renderer2, "section", 95, 2);
       $$renderer2.push(`<h3 class="uppercase font-bold">`);
-      push_element($$renderer2, "h3", 94, 4);
+      push_element($$renderer2, "h3", 96, 4);
       $$renderer2.push(`Skills</h3>`);
       pop_element();
       $$renderer2.push(` <ul class="frow flex-wrap">`);
-      push_element($$renderer2, "ul", 96, 4);
+      push_element($$renderer2, "ul", 98, 4);
       $$renderer2.push(`<!--[-->`);
       const each_array_4 = ensure_array_like(data.skills);
-      for (let $$index_4 = 0, $$length = each_array_4.length; $$index_4 < $$length; $$index_4++) {
-        let x = each_array_4[$$index_4];
+      for (let i = 0, $$length = each_array_4.length; i < $$length; i++) {
+        let x = each_array_4[i];
         $$renderer2.push(`<span class="badge-outline brd-fg">`);
-        push_element($$renderer2, "span", 98, 8);
+        push_element($$renderer2, "span", 100, 8);
         $$renderer2.push(`${escape_html(x.name)}</span>`);
         pop_element();
       }
@@ -1185,36 +1230,37 @@ function Tile($$renderer, $$props) {
       $$renderer2.push(`</section>`);
       pop_element();
       $$renderer2.push(` <hr class="border-fg col-span-full"/>`);
-      push_element($$renderer2, "hr", 103, 2);
+      push_element($$renderer2, "hr", 105, 2);
       pop_element();
       $$renderer2.push(` `);
       if (data.projects.length > 0) {
         $$renderer2.push(`<!--[0--><section class="col-span-full pl5">`);
-        push_element($$renderer2, "section", 107, 4);
+        push_element($$renderer2, "section", 109, 4);
         $$renderer2.push(`<h3 class="uppercase font-bold mb3">`);
-        push_element($$renderer2, "h3", 108, 6);
+        push_element($$renderer2, "h3", 110, 6);
         $$renderer2.push(`Projects</h3>`);
         pop_element();
         $$renderer2.push(` <!--[-->`);
         const each_array_5 = ensure_array_like(data.projects);
-        for (let $$index_5 = 0, $$length = each_array_5.length; $$index_5 < $$length; $$index_5++) {
-          let x = each_array_5[$$index_5];
+        for (let i = 0, $$length = each_array_5.length; i < $$length; i++) {
+          let x = each_array_5[i];
+          cardId(x, i);
           $$renderer2.push(`<div class="brd-fg p3 flex-col flex gap1">`);
-          push_element($$renderer2, "div", 110, 8);
+          push_element($$renderer2, "div", 113, 8);
           $$renderer2.push(`<div class="flex justify-between items-center">`);
-          push_element($$renderer2, "div", 111, 10);
+          push_element($$renderer2, "div", 114, 10);
           $$renderer2.push(`<p class="font-semibold">`);
-          push_element($$renderer2, "p", 112, 12);
+          push_element($$renderer2, "p", 115, 12);
           $$renderer2.push(`${escape_html(x.name)}</p>`);
           pop_element();
           $$renderer2.push(` <a${attr("href", x.link)} target="_blank">`);
-          push_element($$renderer2, "a", 113, 12);
+          push_element($$renderer2, "a", 116, 12);
           $$renderer2.push(`Link</a>`);
           pop_element();
           $$renderer2.push(`</div>`);
           pop_element();
           $$renderer2.push(` <p class="text-sm">`);
-          push_element($$renderer2, "p", 115, 10);
+          push_element($$renderer2, "p", 118, 10);
           $$renderer2.push(`${escape_html(x.desc)}</p>`);
           pop_element();
           $$renderer2.push(`</div>`);
@@ -1233,27 +1279,27 @@ function Tile($$renderer, $$props) {
         let sec = each_array_6[$$index_10];
         const title = sec.title ?? sec.defaultTitle;
         $$renderer2.push(`<section class="pl5"${attr("data-section", sec.id)}${attr("data-section-title", title)}${attr("data-page-break", sec.pageBreak ? "true" : void 0)}>`);
-        push_element($$renderer2, "section", 124, 4);
+        push_element($$renderer2, "section", 127, 4);
         $$renderer2.push(`<h3 class="uppercase font-bold mb3">`);
-        push_element($$renderer2, "h3", 128, 6);
+        push_element($$renderer2, "h3", 131, 6);
         $$renderer2.push(`${escape_html(title)}</h3>`);
         pop_element();
         $$renderer2.push(` `);
         if (sec.contentType === "entry") {
           $$renderer2.push(`<!--[0--><div class="tile-entries svelte-1sx7e5z">`);
-          push_element($$renderer2, "div", 130, 8);
+          push_element($$renderer2, "div", 133, 8);
           $$renderer2.push(`<!--[-->`);
           const each_array_7 = ensure_array_like(presetEntriesOf(sec));
           for (let $$index_7 = 0, $$length2 = each_array_7.length; $$index_7 < $$length2; $$index_7++) {
             let row = each_array_7[$$index_7];
             $$renderer2.push(`<div${attr("data-preset-entry", row.id)}>`);
-            push_element($$renderer2, "div", 132, 12);
+            push_element($$renderer2, "div", 135, 12);
             if (row.title || row.meta) {
               $$renderer2.push(`<!--[0--><div class="flex justify-between flex-wrap gap-x-3">`);
-              push_element($$renderer2, "div", 137, 16);
+              push_element($$renderer2, "div", 140, 16);
               if (row.title) {
                 $$renderer2.push(`<!--[0--><span class="font-semibold text-lg">`);
-                push_element($$renderer2, "span", 138, 33);
+                push_element($$renderer2, "span", 141, 33);
                 $$renderer2.push(`${escape_html(row.title)}</span>`);
                 pop_element();
               } else {
@@ -1262,7 +1308,7 @@ function Tile($$renderer, $$props) {
               $$renderer2.push(`<!--]--> `);
               if (row.meta) {
                 $$renderer2.push(`<!--[0--><span class="text-sm text-muted-fg ml-auto">`);
-                push_element($$renderer2, "span", 139, 32);
+                push_element($$renderer2, "span", 142, 32);
                 $$renderer2.push(`${escape_html(row.meta)}</span>`);
                 pop_element();
               } else {
@@ -1276,7 +1322,7 @@ function Tile($$renderer, $$props) {
             $$renderer2.push(`<!--]--> `);
             if (row.org) {
               $$renderer2.push(`<!--[0--><p${attr_class("", void 0, { "mb2": row.bullets.length > 0 })}>`);
-              push_element($$renderer2, "p", 142, 27);
+              push_element($$renderer2, "p", 145, 27);
               $$renderer2.push(`${escape_html(row.org)}</p>`);
               pop_element();
             } else {
@@ -1285,13 +1331,13 @@ function Tile($$renderer, $$props) {
             $$renderer2.push(`<!--]--> `);
             if (row.bullets.length) {
               $$renderer2.push(`<!--[0--><ul class="list-disc ml-5 text-sm tile-bullets svelte-1sx7e5z">`);
-              push_element($$renderer2, "ul", 144, 16);
+              push_element($$renderer2, "ul", 147, 16);
               $$renderer2.push(`<!--[-->`);
               const each_array_8 = ensure_array_like(row.bullets);
               for (let j = 0, $$length3 = each_array_8.length; j < $$length3; j++) {
                 let line = each_array_8[j];
                 $$renderer2.push(`<li>`);
-                push_element($$renderer2, "li", 146, 20);
+                push_element($$renderer2, "li", 149, 20);
                 $$renderer2.push(`${escape_html(line)}</li>`);
                 pop_element();
               }
@@ -1303,7 +1349,7 @@ function Tile($$renderer, $$props) {
             $$renderer2.push(`<!--]--> `);
             if (row.text) {
               $$renderer2.push(`<!--[0--><p class="text-sm preset-entry-detail">`);
-              push_element($$renderer2, "p", 150, 28);
+              push_element($$renderer2, "p", 153, 28);
               $$renderer2.push(`${escape_html(row.text)}</p>`);
               pop_element();
             } else {
@@ -1312,7 +1358,7 @@ function Tile($$renderer, $$props) {
             $$renderer2.push(`<!--]--> `);
             if (row.link) {
               $$renderer2.push(`<!--[0--><a${attr("href", row.link.href)} target="_blank" rel="noopener noreferrer">`);
-              push_element($$renderer2, "a", 151, 28);
+              push_element($$renderer2, "a", 154, 28);
               $$renderer2.push(`${escape_html(row.link.text)}</a>`);
               pop_element();
             } else {
@@ -1325,13 +1371,13 @@ function Tile($$renderer, $$props) {
           pop_element();
         } else if (usesLegacyChips(sec)) {
           $$renderer2.push(`<!--[1--><ul class="frow flex-wrap preset-chips">`);
-          push_element($$renderer2, "ul", 156, 8);
+          push_element($$renderer2, "ul", 159, 8);
           $$renderer2.push(`<!--[-->`);
           const each_array_9 = ensure_array_like(itemsOf(sec));
-          for (let j = 0, $$length2 = each_array_9.length; j < $$length2; j++) {
-            let item = each_array_9[j];
+          for (let $$index_8 = 0, $$length2 = each_array_9.length; $$index_8 < $$length2; $$index_8++) {
+            let item = each_array_9[$$index_8];
             $$renderer2.push(`<li class="badge-outline brd-fg">`);
-            push_element($$renderer2, "li", 158, 12);
+            push_element($$renderer2, "li", 161, 12);
             $$renderer2.push(`${escape_html(item.text)}</li>`);
             pop_element();
           }
@@ -1339,13 +1385,13 @@ function Tile($$renderer, $$props) {
           pop_element();
         } else {
           $$renderer2.push(`<!--[-1--><ul class="list-disc ml-5 text-sm tile-bullets svelte-1sx7e5z">`);
-          push_element($$renderer2, "ul", 162, 8);
+          push_element($$renderer2, "ul", 165, 8);
           $$renderer2.push(`<!--[-->`);
           const each_array_10 = ensure_array_like(itemsOf(sec));
           for (let $$index_9 = 0, $$length2 = each_array_10.length; $$index_9 < $$length2; $$index_9++) {
             let item = each_array_10[$$index_9];
             $$renderer2.push(`<li>`);
-            push_element($$renderer2, "li", 164, 12);
+            push_element($$renderer2, "li", 167, 12);
             $$renderer2.push(`${escape_html(item.text)}</li>`);
             pop_element();
           }
@@ -1549,10 +1595,25 @@ Text_block[FILENAME] = "src/lib/templates/blocks/text-block.svelte";
 function Text_block($$renderer, $$props) {
   $$renderer.component(
     ($$renderer2) => {
-      let { text, secId } = $$props;
+      let { text, secId, items } = $$props;
       $$renderer2.push(`<p class="b-text svelte-1rgncmn">`);
-      push_element($$renderer2, "p", 6, 0);
-      $$renderer2.push(`${escape_html(text)}</p>`);
+      push_element($$renderer2, "p", 7, 0);
+      if (items) {
+        $$renderer2.push(`<!--[0--><!--[-->`);
+        const each_array = ensure_array_like(items);
+        for (let i = 0, $$length = each_array.length; i < $$length; i++) {
+          let item = each_array[i];
+          $$renderer2.push(`<span>`);
+          push_element($$renderer2, "span", 7, 149);
+          $$renderer2.push(`${escape_html(item.text)}</span>`);
+          pop_element();
+          $$renderer2.push(`${escape_html(i < items.length - 1 ? ", " : "")}`);
+        }
+        $$renderer2.push(`<!--]-->`);
+      } else {
+        $$renderer2.push(`<!--[-1-->${escape_html(text)}`);
+      }
+      $$renderer2.push(`<!--]--></p>`);
       pop_element();
     },
     Text_block
@@ -1579,8 +1640,8 @@ function List_block($$renderer, $$props) {
         () => {
           $$renderer2.push(`<!--[-->`);
           const each_array = ensure_array_like(items);
-          for (let j = 0, $$length = each_array.length; j < $$length; j++) {
-            let item = each_array[j];
+          for (let $$index = 0, $$length = each_array.length; $$index < $$length; $$index++) {
+            let item = each_array[$$index];
             $$renderer2.push(`<li class="svelte-14b93bm">`);
             push_element($$renderer2, "li", 16, 4);
             if (item.href) {
@@ -1614,8 +1675,8 @@ function Chips_block($$renderer, $$props) {
       push_element($$renderer2, "ul", 7, 0);
       $$renderer2.push(`<!--[-->`);
       const each_array = ensure_array_like(items);
-      for (let j = 0, $$length = each_array.length; j < $$length; j++) {
-        let item = each_array[j];
+      for (let $$index = 0, $$length = each_array.length; $$index < $$length; $$index++) {
+        let item = each_array[$$index];
         $$renderer2.push(`<li class="svelte-1f2ow6p">`);
         push_element($$renderer2, "li", 9, 4);
         $$renderer2.push(`${escape_html(item.text)}</li>`);
@@ -1643,10 +1704,10 @@ function Table_block($$renderer, $$props) {
       push_element($$renderer2, "div", 13, 0);
       $$renderer2.push(`<!--[-->`);
       const each_array = ensure_array_like(items);
-      for (let j = 0, $$length = each_array.length; j < $$length; j++) {
-        let item = each_array[j];
+      for (let $$index = 0, $$length = each_array.length; $$index < $$length; $$index++) {
+        let item = each_array[$$index];
         const [label, value] = split(item.text);
-        $$renderer2.push(`<div class="row svelte-15bxbp2" role="row">`);
+        $$renderer2.push(`<div class="row svelte-15bxbp2" role="row" data-print-keep="">`);
         push_element($$renderer2, "div", 16, 4);
         if (value !== null) {
           $$renderer2.push(`<!--[0--><span class="label svelte-15bxbp2" role="cell">`);
@@ -1723,7 +1784,7 @@ function Entry_block($$renderer, $$props) {
                 pop_element();
               } else {
                 $$renderer2.push(`<!--[-1--><span class="org svelte-1rmgnw2">`);
-                push_element($$renderer2, "span", 25, 97);
+                push_element($$renderer2, "span", 25, 159);
                 $$renderer2.push(`${escape_html(row.org)}</span>`);
                 pop_element();
               }
@@ -1892,6 +1953,9 @@ function Section_block($$renderer, $$props) {
       } else if (type() === "divider") {
         $$renderer2.push("<!--[6-->");
         Divider_block($$renderer2);
+      } else if (resolved().comma) {
+        $$renderer2.push("<!--[7-->");
+        Text_block($$renderer2, { text: "", secId: sec.id, items: items() });
       } else {
         $$renderer2.push("<!--[-1-->");
         Text_block($$renderer2, {
@@ -3659,6 +3723,7 @@ function Customize_drawer($$renderer, $$props) {
       const tpl = derived(activeTemplate);
       const fontOn = (key) => layout.fontFamily === key || tpl().kind === "legacy" && layout.fontFamily === "template" && key === "instrument-sans";
       let advancedOpen = false;
+      let confirmResetEdits = false;
       const FONT_KEYS = Object.keys(FONT_FAMILIES);
       const SIZES = [["small", "Small"], ["medium", "Medium"], ["large", "Large"]];
       const PRESET_LABELS = [
@@ -3675,27 +3740,27 @@ function Customize_drawer($$renderer, $$props) {
         validate_snippet_args($$renderer3);
         const [min, max, step] = SPACING_LIMITS[key];
         $$renderer3.push(`<div class="adv-row">`);
-        push_element($$renderer3, "div", 41, 2);
+        push_element($$renderer3, "div", 43, 2);
         $$renderer3.push(`<label class="lbl"${attr("for", `adv-${stringify(key)}`)}>`);
-        push_element($$renderer3, "label", 42, 4);
+        push_element($$renderer3, "label", 44, 4);
         $$renderer3.push(`${escape_html(label)}</label>`);
         pop_element();
         $$renderer3.push(` <span class="lbl">`);
-        push_element($$renderer3, "span", 43, 4);
+        push_element($$renderer3, "span", 45, 4);
         $$renderer3.push(`${escape_html(unit)}</span>`);
         pop_element();
         $$renderer3.push(` <div class="adv-ctl">`);
-        push_element($$renderer3, "div", 44, 4);
+        push_element($$renderer3, "div", 46, 4);
         $$renderer3.push(`<input type="range"${attr("min", min)}${attr("max", max)}${attr("step", step)}${attr("value", layout.spacing[key])}${attr("aria-label", `${stringify(label)} slider`)}/>`);
-        push_element($$renderer3, "input", 45, 6);
+        push_element($$renderer3, "input", 47, 6);
         pop_element();
         $$renderer3.push(` <input${attr("id", `adv-${stringify(key)}`)} class="num" type="number"${attr("min", min)}${attr("max", max)}${attr("step", step)}${attr("value", layout.spacing[key])}/>`);
-        push_element($$renderer3, "input", 52, 6);
+        push_element($$renderer3, "input", 54, 6);
         pop_element();
         $$renderer3.push(` <button type="button" class="icon-btn" style="width: 24px; height: 24px;"${attr("aria-label", `Reset ${stringify(label)}`)} title="Reset"${attr("disabled", isBase(key), true)}>`);
-        push_element($$renderer3, "button", 60, 6);
+        push_element($$renderer3, "button", 62, 6);
         $$renderer3.push(`<i class="i-tabler:restore">`);
-        push_element($$renderer3, "i", 69, 8);
+        push_element($$renderer3, "i", 71, 8);
         $$renderer3.push(`</i>`);
         pop_element();
         $$renderer3.push(`</button>`);
@@ -3706,25 +3771,25 @@ function Customize_drawer($$renderer, $$props) {
         pop_element();
       }
       $$renderer2.push(`<aside${attr_class("drawer edit-chrome no-print", void 0, { "is-open": session.drawer })} aria-label="Customize resume" id="customize-panel"${attr("inert", true, true)}>`);
-      push_element($$renderer2, "aside", 75, 0);
+      push_element($$renderer2, "aside", 77, 0);
       $$renderer2.push(`<header class="drawer-head">`);
-      push_element($$renderer2, "header", 82, 2);
+      push_element($$renderer2, "header", 84, 2);
       $$renderer2.push(`<h2 class="panel-title" style="font-size: 18px;">`);
-      push_element($$renderer2, "h2", 83, 4);
+      push_element($$renderer2, "h2", 85, 4);
       Fig_icon($$renderer2, { name: "sliders" });
       $$renderer2.push(`<!----> <span>`);
-      push_element($$renderer2, "span", 85, 6);
+      push_element($$renderer2, "span", 87, 6);
       $$renderer2.push(`Customize</span>`);
       pop_element();
       $$renderer2.push(`</h2>`);
       pop_element();
       $$renderer2.push(` <span style="display: flex; align-items: center; gap: 8px;">`);
-      push_element($$renderer2, "span", 87, 4);
+      push_element($$renderer2, "span", 89, 4);
       if (overflow()) {
         $$renderer2.push(`<!--[0--><span class="warn-chip" role="status">`);
-        push_element($$renderer2, "span", 89, 8);
+        push_element($$renderer2, "span", 91, 8);
         $$renderer2.push(`<i class="i-tabler:alert-triangle" aria-hidden="true">`);
-        push_element($$renderer2, "i", 90, 10);
+        push_element($$renderer2, "i", 92, 10);
         $$renderer2.push(`</i>`);
         pop_element();
         $$renderer2.push(` Content exceeds 1 page</span>`);
@@ -3733,7 +3798,7 @@ function Customize_drawer($$renderer, $$props) {
         $$renderer2.push("<!--[-1-->");
       }
       $$renderer2.push(`<!--]--> <button type="button" class="icon-btn" aria-label="Close customize panel">`);
-      push_element($$renderer2, "button", 94, 6);
+      push_element($$renderer2, "button", 96, 6);
       Fig_icon($$renderer2, { name: "close", scale: 1.4 });
       $$renderer2.push(`<!----></button>`);
       pop_element();
@@ -3742,30 +3807,30 @@ function Customize_drawer($$renderer, $$props) {
       $$renderer2.push(`</header>`);
       pop_element();
       $$renderer2.push(` <div class="drawer-body scrollbar">`);
-      push_element($$renderer2, "div", 106, 2);
+      push_element($$renderer2, "div", 108, 2);
       $$renderer2.push(`<section class="group" aria-labelledby="g-type">`);
-      push_element($$renderer2, "section", 108, 4);
+      push_element($$renderer2, "section", 110, 4);
       $$renderer2.push(`<h3 class="group-title" id="g-type" style="margin: 0;">`);
-      push_element($$renderer2, "h3", 109, 6);
+      push_element($$renderer2, "h3", 111, 6);
       $$renderer2.push(`Typography</h3>`);
       pop_element();
       $$renderer2.push(` <div>`);
-      push_element($$renderer2, "div", 111, 6);
+      push_element($$renderer2, "div", 113, 6);
       $$renderer2.push(`<p class="sub-label" id="lbl-font">`);
-      push_element($$renderer2, "p", 112, 8);
+      push_element($$renderer2, "p", 114, 8);
       $$renderer2.push(`Font family</p>`);
       pop_element();
       $$renderer2.push(` <div class="font-cards" role="radiogroup" aria-labelledby="lbl-font">`);
-      push_element($$renderer2, "div", 113, 8);
+      push_element($$renderer2, "div", 115, 8);
       if (tpl().kind === "config") {
         $$renderer2.push(`<!--[0--><button type="button" role="radio" class="font-card" style="grid-column: 1 / -1;"${attr("aria-checked", layout.fontFamily === "template")}>`);
-        push_element($$renderer2, "button", 115, 12);
+        push_element($$renderer2, "button", 117, 12);
         $$renderer2.push(`<span class="aa"${attr_style(`font-family: ${stringify(tpl().fonts.heading)};`)} aria-hidden="true">`);
-        push_element($$renderer2, "span", 123, 14);
+        push_element($$renderer2, "span", 125, 14);
         $$renderer2.push(`Aa</span>`);
         pop_element();
         $$renderer2.push(` <span class="nm">`);
-        push_element($$renderer2, "span", 124, 14);
+        push_element($$renderer2, "span", 126, 14);
         $$renderer2.push(`Template default · ${escape_html(tpl().name)}</span>`);
         pop_element();
         $$renderer2.push(`</button>`);
@@ -3778,13 +3843,13 @@ function Customize_drawer($$renderer, $$props) {
       for (let $$index = 0, $$length = each_array.length; $$index < $$length; $$index++) {
         let key = each_array[$$index];
         $$renderer2.push(`<button type="button" role="radio" class="font-card"${attr("aria-checked", fontOn(key))}>`);
-        push_element($$renderer2, "button", 128, 12);
+        push_element($$renderer2, "button", 130, 12);
         $$renderer2.push(`<span class="aa"${attr_style(`font-family: ${stringify(FONT_FAMILIES[key].css)};`)} aria-hidden="true">`);
-        push_element($$renderer2, "span", 135, 14);
+        push_element($$renderer2, "span", 137, 14);
         $$renderer2.push(`Aa</span>`);
         pop_element();
         $$renderer2.push(` <span class="nm">`);
-        push_element($$renderer2, "span", 136, 14);
+        push_element($$renderer2, "span", 138, 14);
         $$renderer2.push(`${escape_html(FONT_FAMILIES[key].label)}</span>`);
         pop_element();
         $$renderer2.push(`</button>`);
@@ -3795,19 +3860,19 @@ function Customize_drawer($$renderer, $$props) {
       $$renderer2.push(`</div>`);
       pop_element();
       $$renderer2.push(` <div>`);
-      push_element($$renderer2, "div", 142, 6);
+      push_element($$renderer2, "div", 144, 6);
       $$renderer2.push(`<p class="sub-label" id="lbl-size">`);
-      push_element($$renderer2, "p", 143, 8);
+      push_element($$renderer2, "p", 145, 8);
       $$renderer2.push(`Font size</p>`);
       pop_element();
       $$renderer2.push(` <div class="seg seg-fill" role="group" aria-labelledby="lbl-size">`);
-      push_element($$renderer2, "div", 144, 8);
+      push_element($$renderer2, "div", 146, 8);
       $$renderer2.push(`<!--[-->`);
       const each_array_1 = ensure_array_like(SIZES);
       for (let $$index_1 = 0, $$length = each_array_1.length; $$index_1 < $$length; $$index_1++) {
         let [key, label] = each_array_1[$$index_1];
         $$renderer2.push(`<button type="button" class="seg-btn"${attr("aria-pressed", layout.fontSize === key)}>`);
-        push_element($$renderer2, "button", 146, 12);
+        push_element($$renderer2, "button", 148, 12);
         $$renderer2.push(`${escape_html(label)}</button>`);
         pop_element();
       }
@@ -3818,25 +3883,25 @@ function Customize_drawer($$renderer, $$props) {
       $$renderer2.push(`</section>`);
       pop_element();
       $$renderer2.push(` <section class="group" aria-labelledby="g-space">`);
-      push_element($$renderer2, "section", 155, 4);
+      push_element($$renderer2, "section", 157, 4);
       $$renderer2.push(`<h3 class="group-title" id="g-space" style="margin: 0;">`);
-      push_element($$renderer2, "h3", 156, 6);
+      push_element($$renderer2, "h3", 158, 6);
       $$renderer2.push(`Spacing</h3>`);
       pop_element();
       $$renderer2.push(` <div>`);
-      push_element($$renderer2, "div", 158, 6);
+      push_element($$renderer2, "div", 160, 6);
       $$renderer2.push(`<p class="sub-label" id="lbl-preset">`);
-      push_element($$renderer2, "p", 159, 8);
+      push_element($$renderer2, "p", 161, 8);
       $$renderer2.push(`Quick presets</p>`);
       pop_element();
       $$renderer2.push(` <div class="seg seg-fill" role="group" aria-labelledby="lbl-preset">`);
-      push_element($$renderer2, "div", 160, 8);
+      push_element($$renderer2, "div", 162, 8);
       $$renderer2.push(`<!--[-->`);
       const each_array_2 = ensure_array_like(PRESET_LABELS);
       for (let $$index_2 = 0, $$length = each_array_2.length; $$index_2 < $$length; $$index_2++) {
         let [key, label] = each_array_2[$$index_2];
         $$renderer2.push(`<button type="button" class="seg-btn"${attr("aria-pressed", preset() === key)}>`);
-        push_element($$renderer2, "button", 162, 12);
+        push_element($$renderer2, "button", 164, 12);
         $$renderer2.push(`${escape_html(label)}</button>`);
         pop_element();
       }
@@ -3845,7 +3910,7 @@ function Customize_drawer($$renderer, $$props) {
       $$renderer2.push(` `);
       if (!preset()) {
         $$renderer2.push(`<!--[0--><p class="ed-hint">`);
-        push_element($$renderer2, "p", 168, 10);
+        push_element($$renderer2, "p", 170, 10);
         $$renderer2.push(`Custom values in use.</p>`);
         pop_element();
       } else {
@@ -3854,11 +3919,11 @@ function Customize_drawer($$renderer, $$props) {
       $$renderer2.push(`<!--]--></div>`);
       pop_element();
       $$renderer2.push(` <div>`);
-      push_element($$renderer2, "div", 172, 6);
+      push_element($$renderer2, "div", 174, 6);
       $$renderer2.push(`<button type="button" class="expander"${attr("aria-expanded", advancedOpen)}>`);
-      push_element($$renderer2, "button", 173, 8);
+      push_element($$renderer2, "button", 175, 8);
       $$renderer2.push(`<span>`);
-      push_element($$renderer2, "span", 174, 10);
+      push_element($$renderer2, "span", 176, 10);
       $$renderer2.push(`Advanced spacing</span>`);
       pop_element();
       $$renderer2.push(` `);
@@ -3876,24 +3941,32 @@ function Customize_drawer($$renderer, $$props) {
       $$renderer2.push(`</div>`);
       pop_element();
       $$renderer2.push(` <footer class="drawer-foot">`);
-      push_element($$renderer2, "footer", 243, 2);
+      push_element($$renderer2, "footer", 245, 2);
       $$renderer2.push(`<button type="button" class="link-btn">`);
-      push_element($$renderer2, "button", 244, 4);
+      push_element($$renderer2, "button", 246, 4);
       $$renderer2.push(`Reset all</button>`);
       pop_element();
-      $$renderer2.push(` `);
-      if (hasBlockEdits()) {
-        $$renderer2.push(`<!--[0--><span class="ed-hint" style="margin: 0;">`);
-        push_element($$renderer2, "span", 246, 6);
-        $$renderer2.push(`Includes preview edits</span>`);
-        pop_element();
-      } else {
-        $$renderer2.push("<!--[-1-->");
-      }
-      $$renderer2.push(`<!--]--></footer>`);
+      $$renderer2.push(` <button type="button" class="link-btn"${attr("disabled", !hasBlockEdits(), true)}>`);
+      push_element($$renderer2, "button", 247, 4);
+      $$renderer2.push(`Reset all edits</button>`);
+      pop_element();
+      $$renderer2.push(`</footer>`);
       pop_element();
       $$renderer2.push(`</aside>`);
       pop_element();
+      $$renderer2.push(` `);
+      Confirm_dialog($$renderer2, {
+        open: confirmResetEdits,
+        title: "Reset all preview edits?",
+        message: "This restores the template formatting for every block. Your CV content and spacing settings are kept.",
+        confirmLabel: "Reset all edits",
+        oncancel: () => confirmResetEdits = false,
+        onconfirm: () => {
+          resetBlocks();
+          confirmResetEdits = false;
+        }
+      });
+      $$renderer2.push(`<!---->`);
     },
     Customize_drawer
   );
@@ -3901,11 +3974,130 @@ function Customize_drawer($$renderer, $$props) {
 Customize_drawer.render = function() {
   throw new Error("Component.render(...) is no longer valid in Svelte 5. See https://svelte.dev/docs/svelte/v5-migration-guide#Components-are-no-longer-classes for more information");
 };
+Text_color_picker[FILENAME] = "src/lib/ui/text-color-picker.svelte";
+function Text_color_picker($$renderer, $$props) {
+  $$renderer.component(
+    ($$renderer2) => {
+      const popupId = props_id($$renderer2);
+      let {
+        value,
+        current,
+        accent,
+        muted,
+        background,
+        positionVersion,
+        onchoose
+      } = $$props;
+      const swatches = [
+        ["Accent", "accent"],
+        ["Black", "#000000"],
+        ["Gray", "muted"],
+        ["White", "#ffffff"],
+        ["Red", "#b42318"],
+        ["Orange", "#b54708"],
+        ["Green", "#087443"],
+        ["Blue", "#175cd3"],
+        ["Purple", "#6938b7"]
+      ];
+      let open = false;
+      let hex = "";
+      let invalid = false;
+      const lowContrast = derived(() => !!value && contrastRatio(current, background) < 4.5);
+      const swatchColor = (key) => key === "accent" ? accent : key === "muted" ? muted : key;
+      const chosen = derived(() => swatches.find(([, key]) => key === value)?.[0] ?? (value ? "Custom color" : "Template color"));
+      $$renderer2.push(`<button type="button" class="tb color-trigger svelte-bz0eqc" aria-label="Text color" title="Text color" aria-haspopup="dialog"${attr("aria-expanded", open)}${attr("aria-controls", popupId)}>`);
+      push_element($$renderer2, "button", 110, 0);
+      $$renderer2.push(`<span class="color-swatch svelte-bz0eqc"${attr_style("", { "--swatch": current })}>`);
+      push_element($$renderer2, "span", 112, 2);
+      $$renderer2.push(`</span>`);
+      pop_element();
+      $$renderer2.push(` <i class="i-tabler:chevron-down svelte-bz0eqc" aria-hidden="true">`);
+      push_element($$renderer2, "i", 113, 2);
+      $$renderer2.push(`</i>`);
+      pop_element();
+      $$renderer2.push(`</button>`);
+      pop_element();
+      $$renderer2.push(` <div class="cv-color-picker no-print svelte-bz0eqc"${attr("id", popupId)} popover="manual" role="dialog" aria-label="Text color">`);
+      push_element($$renderer2, "div", 116, 0);
+      $$renderer2.push(`<div class="picker-head svelte-bz0eqc">`);
+      push_element($$renderer2, "div", 117, 2);
+      $$renderer2.push(`<strong>`);
+      push_element($$renderer2, "strong", 117, 27);
+      $$renderer2.push(`Text color</strong>`);
+      pop_element();
+      $$renderer2.push(`<span class="svelte-bz0eqc">`);
+      push_element($$renderer2, "span", 117, 54);
+      $$renderer2.push(`${escape_html(chosen())}</span>`);
+      pop_element();
+      $$renderer2.push(`</div>`);
+      pop_element();
+      $$renderer2.push(` <div class="palette svelte-bz0eqc" role="group" aria-label="Color palette">`);
+      push_element($$renderer2, "div", 118, 2);
+      $$renderer2.push(`<button type="button" aria-label="Template color" title="Template color"${attr("aria-pressed", value === void 0)} class="svelte-bz0eqc">`);
+      push_element($$renderer2, "button", 119, 4);
+      $$renderer2.push(`<i class="i-tabler:restore" aria-hidden="true">`);
+      push_element($$renderer2, "i", 120, 6);
+      $$renderer2.push(`</i>`);
+      pop_element();
+      $$renderer2.push(`</button>`);
+      pop_element();
+      $$renderer2.push(` <!--[-->`);
+      const each_array = ensure_array_like(swatches);
+      for (let $$index = 0, $$length = each_array.length; $$index < $$length; $$index++) {
+        let [label, key] = each_array[$$index];
+        $$renderer2.push(`<button type="button"${attr("aria-label", label)}${attr("title", label)}${attr("aria-pressed", value === key)} class="svelte-bz0eqc">`);
+        push_element($$renderer2, "button", 123, 6);
+        $$renderer2.push(`<span class="color-swatch svelte-bz0eqc"${attr_style("", { "--swatch": swatchColor(key) })}>`);
+        push_element($$renderer2, "span", 124, 8);
+        $$renderer2.push(`</span>`);
+        pop_element();
+        $$renderer2.push(`</button>`);
+        pop_element();
+      }
+      $$renderer2.push(`<!--]--></div>`);
+      pop_element();
+      $$renderer2.push(` <div class="custom svelte-bz0eqc">`);
+      push_element($$renderer2, "div", 128, 2);
+      $$renderer2.push(`<label${attr("for", `${popupId}-hex`)}>`);
+      push_element($$renderer2, "label", 129, 4);
+      $$renderer2.push(`Custom</label>`);
+      pop_element();
+      $$renderer2.push(` <input${attr("id", `${popupId}-hex`)} class="hex svelte-bz0eqc" type="text" maxlength="7" spellcheck="false" autocomplete="off" placeholder="#RRGGBB"${attr("aria-invalid", invalid)}${attr("value", hex)}/>`);
+      push_element($$renderer2, "input", 130, 4);
+      pop_element();
+      $$renderer2.push(` <input type="color" aria-label="Custom color picker"${attr("value", computedHex(current))} class="svelte-bz0eqc"/>`);
+      push_element($$renderer2, "input", 134, 4);
+      pop_element();
+      $$renderer2.push(`</div>`);
+      pop_element();
+      $$renderer2.push(` `);
+      if (lowContrast()) {
+        $$renderer2.push(`<!--[1--><p class="notice svelte-bz0eqc" role="status">`);
+        push_element($$renderer2, "p", 140, 4);
+        $$renderer2.push(`<i class="i-tabler:alert-triangle" aria-hidden="true">`);
+        push_element($$renderer2, "i", 140, 36);
+        $$renderer2.push(`</i>`);
+        pop_element();
+        $$renderer2.push(` Low contrast against this background.</p>`);
+        pop_element();
+      } else {
+        $$renderer2.push("<!--[-1-->");
+      }
+      $$renderer2.push(`<!--]--></div>`);
+      pop_element();
+    },
+    Text_color_picker
+  );
+}
+Text_color_picker.render = function() {
+  throw new Error("Component.render(...) is no longer valid in Svelte 5. See https://svelte.dev/docs/svelte/v5-migration-guide#Components-are-no-longer-classes for more information");
+};
 Preview_editor[FILENAME] = "src/lib/ui/preview-editor.svelte";
 function Preview_editor($$renderer, $$props) {
   $$renderer.component(
     ($$renderer2) => {
       let { canvas, wrap, scale } = $$props;
+      let tick = 0;
       const doc = () => wrap?.querySelector("#resume") ?? null;
       const q = (attr2, id) => doc()?.querySelector(`[${attr2}="${CSS.escape(id)}"]`) ?? null;
       const rel = (el) => {
@@ -3934,10 +4126,14 @@ function Preview_editor($$renderer, $$props) {
       const metrics = derived(() => {
         return null;
       });
-      const setFont = (v) => {
-        return;
+      const patch = (p) => {
       };
-      const usableW = derived(() => wrapW() - 0);
+      const setFont = (v) => patch();
+      const editDots = derived(() => {
+        if (!wrap) return [];
+        return [...doc()?.querySelectorAll("[data-block-edited]") ?? []].map((el) => ({ id: el.dataset.block, box: rel(el) })).filter(({ box }) => box.w > 0 && box.h > 0);
+      });
+      const usableW = derived(() => Math.max(0, wrapW() - 0));
       let barW = 0;
       let barH = 36;
       let secBarW = 0;
@@ -3945,7 +4141,7 @@ function Preview_editor($$renderer, $$props) {
         const above = b.y - h - 8;
         return {
           left: Math.max(8, Math.min(b.x, usableW() - barW - 8)),
-          top: above >= 4 ? above : b.y + b.h + 8
+          top: Math.max(4, Math.min(above >= 4 ? above : b.y + b.h + 8, (wrap?.clientHeight ?? 0) - h - 4))
         };
       };
       const secId = derived(() => hoverSection);
@@ -3990,10 +4186,20 @@ function Preview_editor($$renderer, $$props) {
       let hoverZone = null;
       const tipFor = derived(() => zones().find((z) => z.id === hoverZone) ?? null);
       $$renderer2.push(`<div class="edit-layer edit-chrome no-print">`);
-      push_element($$renderer2, "div", 356, 0);
+      push_element($$renderer2, "div", 371, 0);
+      $$renderer2.push(`<!--[-->`);
+      const each_array = ensure_array_like(editDots());
+      for (let $$index = 0, $$length = each_array.length; $$index < $$length; $$index++) {
+        let { id, box } = each_array[$$index];
+        $$renderer2.push(`<span class="edit-dot" aria-hidden="true"${attr_style("", { left: `${box.x + box.w - 3}px`, top: `${box.y - 3}px` })}>`);
+        push_element($$renderer2, "span", 373, 4);
+        $$renderer2.push(`</span>`);
+        pop_element();
+      }
+      $$renderer2.push(`<!--]--> `);
       if (hoverBox()) {
         $$renderer2.push(`<!--[0--><div class="edit-box"${attr_style(`left:${stringify(hoverBox().x)}px;top:${stringify(hoverBox().y)}px;width:${stringify(hoverBox().w)}px;height:${stringify(hoverBox().h)}px;`)}>`);
-        push_element($$renderer2, "div", 359, 4);
+        push_element($$renderer2, "div", 377, 4);
         $$renderer2.push(`</div>`);
         pop_element();
       } else {
@@ -4002,7 +4208,7 @@ function Preview_editor($$renderer, $$props) {
       $$renderer2.push(`<!--]--> `);
       if (selBox()) {
         $$renderer2.push(`<!--[0--><div class="edit-box is-selected"${attr_style(`left:${stringify(selBox().x)}px;top:${stringify(selBox().y)}px;width:${stringify(selBox().w)}px;height:${stringify(selBox().h)}px;`)}>`);
-        push_element($$renderer2, "div", 362, 4);
+        push_element($$renderer2, "div", 380, 4);
         $$renderer2.push(`</div>`);
         pop_element();
       } else {
@@ -4011,7 +4217,7 @@ function Preview_editor($$renderer, $$props) {
       $$renderer2.push(`<!--]--> `);
       if (dropBox()) {
         $$renderer2.push(`<!--[0--><div class="edit-box is-drop"${attr_style(`left:${stringify(dropBox().x)}px;top:${stringify(dropBox().y)}px;width:${stringify(dropBox().w)}px;height:${stringify(dropBox().h)}px;`)}>`);
-        push_element($$renderer2, "div", 366, 4);
+        push_element($$renderer2, "div", 384, 4);
         $$renderer2.push(`</div>`);
         pop_element();
       } else {
@@ -4021,14 +4227,14 @@ function Preview_editor($$renderer, $$props) {
       if (selBox() && metrics()) {
         $$renderer2.push("<!--[0-->");
         const pos = barPos(selBox(), barH);
-        $$renderer2.push(`<div class="edit-bar" role="toolbar" tabindex="-1"${attr("aria-label", `Edit ${stringify(selLabel())}`)}${attr_style(`left:${stringify(pos.left)}px;top:${stringify(pos.top)}px;max-width:${stringify(Math.max(240, usableW() - 16))}px;`)}>`);
-        push_element($$renderer2, "div", 373, 4);
+        $$renderer2.push(`<div class="edit-bar" role="toolbar" tabindex="-1"${attr("aria-label", `Edit ${stringify(selLabel())}`)}${attr_style(`left:${stringify(pos.left)}px;top:${stringify(pos.top)}px;max-width:${stringify(Math.max(120, usableW() - 16))}px;`)}>`);
+        push_element($$renderer2, "div", 391, 4);
         $$renderer2.push(`<span class="tb-tag">`);
-        push_element($$renderer2, "span", 384, 6);
+        push_element($$renderer2, "span", 402, 6);
         $$renderer2.push(`${escape_html(selLabel())}</span>`);
         pop_element();
         $$renderer2.push(` <span class="tb-sep">`);
-        push_element($$renderer2, "span", 385, 6);
+        push_element($$renderer2, "span", 403, 6);
         $$renderer2.push(`</span>`);
         pop_element();
         $$renderer2.push(` `);
@@ -4040,16 +4246,16 @@ function Preview_editor($$renderer, $$props) {
           },
           ($$renderer3) => {
             $$renderer3.option({ value: "" }, ($$renderer4) => {
-              push_element($$renderer4, "option", 387, 8);
-              $$renderer4.push(`Inherited font`);
+              push_element($$renderer4, "option", 405, 8);
+              $$renderer4.push(`Template font`);
               pop_element();
             });
             $$renderer3.push(`<!--[-->`);
-            const each_array = ensure_array_like(Object.entries(FONT_FAMILIES));
-            for (let $$index = 0, $$length = each_array.length; $$index < $$length; $$index++) {
-              let [key, f] = each_array[$$index];
+            const each_array_1 = ensure_array_like(Object.entries(FONT_FAMILIES));
+            for (let $$index_1 = 0, $$length = each_array_1.length; $$index_1 < $$length; $$index_1++) {
+              let [key, f] = each_array_1[$$index_1];
               $$renderer3.option({ value: key }, ($$renderer4) => {
-                push_element($$renderer4, "option", 389, 10);
+                push_element($$renderer4, "option", 407, 10);
                 $$renderer4.push(`${escape_html(f.label)}`);
                 pop_element();
               });
@@ -4058,70 +4264,97 @@ function Preview_editor($$renderer, $$props) {
           }
         );
         $$renderer2.push(` <span class="tb-sep">`);
-        push_element($$renderer2, "span", 392, 6);
+        push_element($$renderer2, "span", 410, 6);
         $$renderer2.push(`</span>`);
         pop_element();
-        $$renderer2.push(` <button type="button" class="tb" aria-label="Decrease font size">`);
-        push_element($$renderer2, "button", 393, 6);
+        $$renderer2.push(` <button type="button" class="tb" aria-label="Decrease font size"${attr("disabled", metrics().size <= 6, true)}>`);
+        push_element($$renderer2, "button", 411, 6);
         $$renderer2.push(`−</button>`);
         pop_element();
-        $$renderer2.push(` <span class="tb-val" aria-live="polite"${attr("aria-label", `Font size ${stringify(metrics().size)}`)}>`);
-        push_element($$renderer2, "span", 394, 6);
-        $$renderer2.push(`${escape_html(metrics().size)}</span>`);
+        $$renderer2.push(` <span class="tb-size">`);
+        push_element($$renderer2, "span", 412, 6);
+        $$renderer2.push(`<input type="number" min="6" max="72" step="any" aria-label="Font size in points"${attr("value", metrics().size)}/>`);
+        push_element($$renderer2, "input", 413, 8);
         pop_element();
-        $$renderer2.push(` <button type="button" class="tb" aria-label="Increase font size">`);
-        push_element($$renderer2, "button", 395, 6);
+        $$renderer2.push(` <span aria-hidden="true">`);
+        push_element($$renderer2, "span", 418, 8);
+        $$renderer2.push(`pt</span>`);
+        pop_element();
+        $$renderer2.push(`</span>`);
+        pop_element();
+        $$renderer2.push(` <button type="button" class="tb" aria-label="Increase font size"${attr("disabled", metrics().size >= 72, true)}>`);
+        push_element($$renderer2, "button", 420, 6);
         $$renderer2.push(`+</button>`);
         pop_element();
         $$renderer2.push(` <span class="tb-sep">`);
-        push_element($$renderer2, "span", 396, 6);
+        push_element($$renderer2, "span", 421, 6);
         $$renderer2.push(`</span>`);
         pop_element();
-        $$renderer2.push(` <button type="button" class="tb" aria-label="Bold"${attr("aria-pressed", metrics().bold)}>`);
-        push_element($$renderer2, "button", 397, 6);
+        $$renderer2.push(` <span${attr("title", metrics().canBold ? "Bold" : "This font has no matching weight. Choose a different font to toggle bold.")}>`);
+        push_element($$renderer2, "span", 422, 6);
+        $$renderer2.push(`<button type="button" class="tb" aria-label="Bold"${attr("aria-pressed", metrics().bold)}${attr("disabled", !metrics().canBold, true)}>`);
+        push_element($$renderer2, "button", 423, 8);
         $$renderer2.push(`<b>`);
-        push_element($$renderer2, "b", 397, 132);
+        push_element($$renderer2, "b", 423, 162);
         $$renderer2.push(`B</b>`);
         pop_element();
         $$renderer2.push(`</button>`);
         pop_element();
-        $$renderer2.push(` <button type="button" class="tb" aria-label="Italic"${attr("aria-pressed", metrics().italic)}>`);
-        push_element($$renderer2, "button", 398, 6);
+        $$renderer2.push(`</span>`);
+        pop_element();
+        $$renderer2.push(` <span${attr("title", metrics().canItalic ? "Italic" : "This font has no matching italic or regular face. Choose a different font to toggle italic.")}>`);
+        push_element($$renderer2, "span", 425, 6);
+        $$renderer2.push(`<button type="button" class="tb" aria-label="Italic"${attr("aria-pressed", metrics().italic)}${attr("disabled", !metrics().canItalic, true)}>`);
+        push_element($$renderer2, "button", 426, 8);
         $$renderer2.push(`<i>`);
-        push_element($$renderer2, "i", 398, 140);
+        push_element($$renderer2, "i", 426, 172);
         $$renderer2.push(`I</i>`);
         pop_element();
         $$renderer2.push(`</button>`);
         pop_element();
-        $$renderer2.push(` <span class="tb-sep">`);
-        push_element($$renderer2, "span", 399, 6);
+        $$renderer2.push(`</span>`);
+        pop_element();
+        $$renderer2.push(` <!---->`);
+        {
+          Text_color_picker($$renderer2, {
+            value: metrics()?.color,
+            current: metrics()?.currentColor ?? "#000000",
+            accent: metrics()?.accent ?? "#000000",
+            muted: metrics()?.muted ?? "#737373",
+            background: metrics()?.background ?? "#ffffff",
+            positionVersion: tick,
+            onchoose: (color2) => patch()
+          });
+        }
+        $$renderer2.push(`<!----> <span class="tb-sep">`);
+        push_element($$renderer2, "span", 433, 6);
         $$renderer2.push(`</span>`);
         pop_element();
         $$renderer2.push(` <!--[-->`);
-        const each_array_1 = ensure_array_like([
+        const each_array_2 = ensure_array_like([
           ["left", "i-tabler:align-left"],
           ["center", "i-tabler:align-center"],
           ["right", "i-tabler:align-right"]
         ]);
-        for (let $$index_1 = 0, $$length = each_array_1.length; $$index_1 < $$length; $$index_1++) {
-          let [a, icon] = each_array_1[$$index_1];
+        for (let $$index_2 = 0, $$length = each_array_2.length; $$index_2 < $$length; $$index_2++) {
+          let [a, icon] = each_array_2[$$index_2];
           $$renderer2.push(`<button type="button" class="tb"${attr("aria-label", `Align ${stringify(a)}`)}${attr("aria-pressed", metrics().align === a)}>`);
-          push_element($$renderer2, "button", 401, 8);
+          push_element($$renderer2, "button", 435, 8);
           $$renderer2.push(`<i${attr_class(clsx(icon))}>`);
-          push_element($$renderer2, "i", 402, 10);
+          push_element($$renderer2, "i", 436, 10);
           $$renderer2.push(`</i>`);
           pop_element();
           $$renderer2.push(`</button>`);
           pop_element();
         }
         $$renderer2.push(`<!--]--> <span class="tb-sep">`);
-        push_element($$renderer2, "span", 405, 6);
+        push_element($$renderer2, "span", 439, 6);
         $$renderer2.push(`</span>`);
         pop_element();
         $$renderer2.push(` <button type="button" class="tb"${attr("disabled", !metrics().edited, true)}>`);
-        push_element($$renderer2, "button", 406, 6);
+        push_element($$renderer2, "button", 440, 6);
         $$renderer2.push(`<i class="i-tabler:restore" style="margin-right: 4px;">`);
-        push_element($$renderer2, "i", 407, 8);
+        push_element($$renderer2, "i", 441, 8);
         $$renderer2.push(`</i>`);
         pop_element();
         $$renderer2.push(`Reset this block</button>`);
@@ -4134,57 +4367,57 @@ function Preview_editor($$renderer, $$props) {
       $$renderer2.push(`<!--]--> `);
       if (showSecBar() && secBox() && secId()) {
         $$renderer2.push(`<!--[0--><div class="edit-bar" role="toolbar" tabindex="-1"${attr("aria-label", `Section ${stringify(secBox().title)}`)}${attr_style(`left:${stringify(Math.max(8, Math.min(secBox().box.x + secBox().box.w - secBarW, usableW() - secBarW - 8)))}px;top:${stringify(Math.max(4, secBox().box.y - 36))}px;`)}>`);
-        push_element($$renderer2, "div", 415, 4);
+        push_element($$renderer2, "div", 449, 4);
         {
           $$renderer2.push("<!--[-1-->");
           if (canMoveRegion()) {
             $$renderer2.push(`<!--[0--><button type="button" class="tb" draggable="true" aria-label="Drag to another region" title="Drag to another region" style="cursor: grab;">`);
-            push_element($$renderer2, "button", 440, 10);
+            push_element($$renderer2, "button", 474, 10);
             $$renderer2.push(`<i class="i-tabler:grip-vertical">`);
-            push_element($$renderer2, "i", 449, 11);
+            push_element($$renderer2, "i", 483, 11);
             $$renderer2.push(`</i>`);
             pop_element();
             $$renderer2.push(`</button>`);
             pop_element();
             $$renderer2.push(` <span class="tb-sep">`);
-            push_element($$renderer2, "span", 450, 10);
+            push_element($$renderer2, "span", 484, 10);
             $$renderer2.push(`</span>`);
             pop_element();
           } else {
             $$renderer2.push("<!--[-1-->");
           }
           $$renderer2.push(`<!--]--> <button type="button" class="tb" aria-label="Rename section" title="Rename">`);
-          push_element($$renderer2, "button", 452, 8);
+          push_element($$renderer2, "button", 486, 8);
           $$renderer2.push(`<i class="i-tabler:pencil">`);
-          push_element($$renderer2, "i", 452, 106);
+          push_element($$renderer2, "i", 486, 106);
           $$renderer2.push(`</i>`);
           pop_element();
           $$renderer2.push(`</button>`);
           pop_element();
           $$renderer2.push(` <button type="button" class="tb" aria-label="Hide section" title="Hide">`);
-          push_element($$renderer2, "button", 453, 8);
+          push_element($$renderer2, "button", 487, 8);
           $$renderer2.push(`<i class="i-tabler:eye-off">`);
-          push_element($$renderer2, "i", 453, 139);
+          push_element($$renderer2, "i", 487, 139);
           $$renderer2.push(`</i>`);
           pop_element();
           $$renderer2.push(`</button>`);
           pop_element();
           $$renderer2.push(` <span class="tb-sep">`);
-          push_element($$renderer2, "span", 454, 8);
+          push_element($$renderer2, "span", 488, 8);
           $$renderer2.push(`</span>`);
           pop_element();
           $$renderer2.push(` <button type="button" class="tb" aria-label="Move section up" title="Move up"${attr("disabled", !canNudge(secId(), -1), true)}>`);
-          push_element($$renderer2, "button", 455, 8);
+          push_element($$renderer2, "button", 489, 8);
           $$renderer2.push(`<i class="i-tabler:arrow-up">`);
-          push_element($$renderer2, "i", 455, 158);
+          push_element($$renderer2, "i", 489, 158);
           $$renderer2.push(`</i>`);
           pop_element();
           $$renderer2.push(`</button>`);
           pop_element();
           $$renderer2.push(` <button type="button" class="tb" aria-label="Move section down" title="Move down"${attr("disabled", !canNudge(secId(), 1), true)}>`);
-          push_element($$renderer2, "button", 456, 8);
+          push_element($$renderer2, "button", 490, 8);
           $$renderer2.push(`<i class="i-tabler:arrow-down">`);
-          push_element($$renderer2, "i", 456, 160);
+          push_element($$renderer2, "i", 490, 160);
           $$renderer2.push(`</i>`);
           pop_element();
           $$renderer2.push(`</button>`);
@@ -4196,13 +4429,13 @@ function Preview_editor($$renderer, $$props) {
         $$renderer2.push("<!--[-1-->");
       }
       $$renderer2.push(`<!--]--> <!--[-->`);
-      const each_array_2 = ensure_array_like(zones());
-      for (let $$index_2 = 0, $$length = each_array_2.length; $$index_2 < $$length; $$index_2++) {
-        let z = each_array_2[$$index_2];
+      const each_array_3 = ensure_array_like(zones());
+      for (let $$index_3 = 0, $$length = each_array_3.length; $$index_3 < $$length; $$index_3++) {
+        let z = each_array_3[$$index_3];
         $$renderer2.push(`<div${attr_class("gap-zone", void 0, { "is-dragging": drag?.id === z.id })} role="slider" tabindex="0"${attr("aria-label", z.kind === "section" ? "Space between sections" : "Space between entries")} aria-orientation="vertical" aria-valuemin="0"${attr("aria-valuenow", z.value)}${attr("aria-valuetext", `${stringify(z.value)}px`)} title="Drag to adjust · double-click to reset"${attr_style(`left:${stringify(z.x)}px;top:${stringify(z.y)}px;width:${stringify(z.w)}px;height:${stringify(z.h)}px;`)}>`);
-        push_element($$renderer2, "div", 464, 4);
+        push_element($$renderer2, "div", 498, 4);
         $$renderer2.push(`<span class="gap-grip">`);
-        push_element($$renderer2, "span", 485, 6);
+        push_element($$renderer2, "span", 519, 6);
         $$renderer2.push(`</span>`);
         pop_element();
         $$renderer2.push(`</div>`);
@@ -4211,7 +4444,7 @@ function Preview_editor($$renderer, $$props) {
       $$renderer2.push(`<!--]--> `);
       if (tipFor()) {
         $$renderer2.push(`<!--[0--><div class="gap-tip"${attr_style(`left:${stringify(tipFor().x + tipFor().w / 2 + 28)}px;top:${stringify(tipFor().y + tipFor().h / 2 - 11)}px;`)}>`);
-        push_element($$renderer2, "div", 489, 4);
+        push_element($$renderer2, "div", 523, 4);
         $$renderer2.push(`${escape_html(drag?.id === tipFor().id ? drag.value : tipFor().value)}px</div>`);
         pop_element();
       } else {
@@ -4249,15 +4482,15 @@ function Ui($$renderer, $$props) {
         for (let $$index = 0, $$length = each_array.length; $$index < $$length; $$index++) {
           let tab = each_array[$$index];
           $$renderer3.push(`<button type="button"${attr_class("seg-btn svelte-wyi3oq", void 0, { "tab-fill": compact })}${attr("aria-pressed", mobileTab === tab.id)}>`);
-          push_element($$renderer3, "button", 63, 4);
+          push_element($$renderer3, "button", 73, 4);
           if (tab.id === "edit") {
             $$renderer3.push(`<!--[0--><i class="i-fa-regular:edit">`);
-            push_element($$renderer3, "i", 70, 29);
+            push_element($$renderer3, "i", 80, 29);
             $$renderer3.push(`</i>`);
             pop_element();
           } else {
             $$renderer3.push(`<!--[-1--><i class="i-fluent:eye-28-regular">`);
-            push_element($$renderer3, "i", 70, 69);
+            push_element($$renderer3, "i", 80, 69);
             $$renderer3.push(`</i>`);
             pop_element();
           }
@@ -4268,12 +4501,12 @@ function Ui($$renderer, $$props) {
       }
       if (effectiveMode() === "split") {
         $$renderer2.push(`<!--[0--><div class="workspace-split" style="display: grid; grid-template-columns: minmax(360px, var(--panel-w)) minmax(0, 1fr); height: calc(100dvh - var(--topbar-h)); overflow: hidden;">`);
-        push_element($$renderer2, "div", 78, 2);
+        push_element($$renderer2, "div", 88, 2);
         $$renderer2.push(`<aside class="panel" style="height: 100%;" aria-label="Editor">`);
-        push_element($$renderer2, "aside", 88, 4);
+        push_element($$renderer2, "aside", 98, 4);
         Panel_header($$renderer2);
         $$renderer2.push(`<!----> <div class="scrollbar" style="flex: 1; min-height: 0; overflow-y: auto;">`);
-        push_element($$renderer2, "div", 90, 6);
+        push_element($$renderer2, "div", 100, 6);
         Editor($$renderer2);
         $$renderer2.push(`<!----></div>`);
         pop_element();
@@ -4282,11 +4515,11 @@ function Ui($$renderer, $$props) {
         $$renderer2.push(`<!----></aside>`);
         pop_element();
         $$renderer2.push(` <div${attr_class("canvas-wrap", void 0, { "drawer-open": session.drawer })}>`);
-        push_element($$renderer2, "div", 97, 4);
+        push_element($$renderer2, "div", 107, 4);
         $$renderer2.push(`<div class="canvas scrollbar">`);
-        push_element($$renderer2, "div", 98, 6);
+        push_element($$renderer2, "div", 108, 6);
         $$renderer2.push(`<div class="doc" id="resume"${attr("data-avoid-split", layout.avoidSplit)}${attr_style(`scale: ${stringify(ui.viewScale / 100)}; ${stringify(docStyle())}`)}>`);
-        push_element($$renderer2, "div", 99, 8);
+        push_element($$renderer2, "div", 109, 8);
         children?.($$renderer2);
         $$renderer2.push(`<!----></div>`);
         pop_element();
@@ -4302,12 +4535,12 @@ function Ui($$renderer, $$props) {
         pop_element();
       } else {
         $$renderer2.push(`<!--[-1--><div class="workspace-tab"${attr_style(` min-height: calc(100dvh - var(--topbar-h)); background: var(--page-bg); padding-bottom: ${"0"}; `)}>`);
-        push_element($$renderer2, "div", 115, 2);
+        push_element($$renderer2, "div", 125, 2);
         {
           $$renderer2.push(`<!--[0--><div class="no-print" style="display: flex; justify-content: center; padding: 16px 16px 0;">`);
-          push_element($$renderer2, "div", 125, 6);
+          push_element($$renderer2, "div", 135, 6);
           $$renderer2.push(`<div class="seg" role="group" aria-label="View">`);
-          push_element($$renderer2, "div", 126, 8);
+          push_element($$renderer2, "div", 136, 8);
           tabs($$renderer2, false);
           $$renderer2.push(`<!----></div>`);
           pop_element();
@@ -4317,7 +4550,7 @@ function Ui($$renderer, $$props) {
         $$renderer2.push(`<!--]--> `);
         {
           $$renderer2.push(`<!--[0--><div class="panel" style="max-width: 720px; margin: 16px auto; border: 1px solid var(--border); border-radius: var(--radius-card); overflow: clip;">`);
-          push_element($$renderer2, "div", 133, 6);
+          push_element($$renderer2, "div", 143, 6);
           Panel_header($$renderer2);
           $$renderer2.push(`<!----> `);
           Editor($$renderer2);
@@ -4328,11 +4561,11 @@ function Ui($$renderer, $$props) {
           "tab-hidden": mobileTab !== "preview",
           "drawer-open": session.drawer
         })}${attr_style(`min-height: calc(100dvh - var(--topbar-h) - ${"64px"}); margin-top: ${"16px"};`)}>`);
-        push_element($$renderer2, "div", 139, 4);
+        push_element($$renderer2, "div", 149, 4);
         $$renderer2.push(`<div class="canvas scrollbar" style="padding: 16px 16px 96px;">`);
-        push_element($$renderer2, "div", 146, 6);
+        push_element($$renderer2, "div", 156, 6);
         $$renderer2.push(`<div class="doc" id="resume"${attr("data-avoid-split", layout.avoidSplit)}${attr_style(`scale: ${stringify(ui.viewScale / 100)}; transform-origin: top center; ${stringify(docStyle())}`)}>`);
-        push_element($$renderer2, "div", 147, 8);
+        push_element($$renderer2, "div", 157, 8);
         children?.($$renderer2);
         $$renderer2.push(`<!----></div>`);
         pop_element();
