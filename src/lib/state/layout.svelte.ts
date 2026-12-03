@@ -2,8 +2,13 @@
 // section order / visibility / names, and per-block overrides from the preview editor.
 // Resume *content* still lives in `data` (index.svelte.ts); nothing here changes it.
 
+import type { ContentType, DisplayChoice, SectionKey, Template } from "$lib/templates/types";
+import { sectionKey, defaultRegionFor } from "$lib/templates/registry";
+
 /* ── Typography ─────────────────────────────────────────── */
+/** "template" = use whatever font the active template declares (Instrument Sans for the originals). */
 export type FontKey = "instrument-sans" | "dm-sans" | "instrument-serif" | "geist-mono";
+export type FontChoice = FontKey | "template";
 
 export const FONT_FAMILIES: Record<FontKey, { label: string; css: string }> = {
   "instrument-sans": { label: "Instrument Sans", css: '"Instrument Sans", ui-sans-serif, system-ui, sans-serif' },
@@ -41,7 +46,7 @@ export const SPACING_LIMITS: Record<SpacingKey, [number, number, number]> = {
 };
 
 /* ── Sections ───────────────────────────────────────────── */
-export type SectionType = "summary" | "experience" | "education" | "skills" | "projects" | "list";
+export type SectionType = "summary" | "contact" | "experience" | "education" | "skills" | "projects" | "list";
 
 export interface SectionState {
   id: string;
@@ -51,25 +56,72 @@ export interface SectionState {
   defaultTitle: string;
   hidden: boolean;
   pageBreak: boolean;
-  /** Bullet points (list sections only). */
+  /**
+   * Content (list sections only): one string per bullet / chip / row. A "text" block keeps its
+   * paragraph in items[0], so the original templates can still show it.
+   */
   items: string[];
+  /** Explicit content type. The renderer picks the component from this, never from the content. */
+  contentType: ContentType;
+  /** User's "Display as" choice. null = template default, then the preset default. */
+  display: DisplayChoice | null;
+  /** Saved region id. null = let each template place it by its own default. Never rewritten by switching templates. */
+  region: string | null;
+  /** Which preset created a list section (languages, awards, ...); null for custom ones. */
+  preset: string | null;
 }
 
-export const SECTION_PRESETS = [
-  "Languages", "Certifications", "Awards", "Volunteering", "Publications", "References", "Interests",
-] as const;
+export interface SectionPreset {
+  key: string;
+  title: string;
+  /** Default content type for this preset. */
+  type: ContentType;
+}
 
-const BUILTIN: Array<[string, SectionType, string]> = [
-  ["summary", "summary", "About"],
-  ["experience", "experience", "Work Experience"],
-  ["education", "education", "Education"],
-  ["skills", "skills", "Skills"],
-  ["projects", "projects", "Projects"],
+export const SECTION_PRESETS: SectionPreset[] = [
+  { key: "languages", title: "Languages", type: "chips" },
+  { key: "certifications", title: "Certifications", type: "bullets" },
+  { key: "awards", title: "Awards", type: "bullets" },
+  { key: "volunteering", title: "Volunteering", type: "bullets" },
+  { key: "publications", title: "Publications", type: "numbered" },
+  { key: "references", title: "References", type: "bullets" },
+  { key: "interests", title: "Interests", type: "chips" },
+];
+
+/** Types a user can pick for a custom section. "photo" is only offered when a template supports it. */
+export const CUSTOM_TYPES: Array<{ type: ContentType; label: string; hint: string }> = [
+  { type: "text", label: "Text", hint: "A paragraph" },
+  { type: "bullets", label: "Bullets", hint: "A bulleted list" },
+  { type: "numbered", label: "Numbered", hint: "A numbered list" },
+  { type: "chips", label: "Chips", hint: "Short tags" },
+  { type: "table", label: "Table", hint: "Label and value rows" },
+  { type: "divider", label: "Divider", hint: "A horizontal rule" },
+  { type: "photo", label: "Photo", hint: "Needs a template with a photo slot" },
+];
+
+export const DISPLAY_OPTIONS: Array<{ value: DisplayChoice; label: string }> = [
+  { value: "chips", label: "Chips" },
+  { value: "bullets", label: "Bullets" },
+  { value: "numbered", label: "Numbered" },
+  { value: "comma", label: "Comma list" },
+  { value: "table", label: "Table" },
+];
+
+const BUILTIN: Array<[string, SectionType, string, ContentType]> = [
+  ["summary", "summary", "About", "text"],
+  // Contact sits after About so a sidebar template lists it before Skills. The original
+  // templates keep contact in the header and ignore this section.
+  ["contact", "contact", "Contact", "bullets"],
+  ["experience", "experience", "Work Experience", "entry"],
+  ["education", "education", "Education", "entry"],
+  ["skills", "skills", "Skills", "chips"],
+  ["projects", "projects", "Projects", "entry"],
 ];
 
 const defaultSections = (): SectionState[] =>
-  BUILTIN.map(([id, type, defaultTitle]) => ({
+  BUILTIN.map(([id, type, defaultTitle, contentType]) => ({
     id, type, title: null, defaultTitle, hidden: false, pageBreak: false, items: [],
+    contentType, display: null, region: null, preset: null,
   }));
 
 /** Heading each template used before sections became renameable. */
@@ -90,7 +142,7 @@ export interface BlockStyle {
 
 /* ── State ──────────────────────────────────────────────── */
 export const layout = $state({
-  fontFamily: "instrument-sans" as FontKey,
+  fontFamily: "template" as FontChoice,
   fontSize: "medium" as SizeKey,
   spacing: { ...PRESETS.normal } as Spacing,
   basePreset: "normal" as PresetKey,
@@ -107,6 +159,9 @@ export const session = $state({
   selected: null as string | null,
   renaming: null as string | null,
 });
+
+/** Photo for templates that declare features.photo (object URL / data URL; never uploaded anywhere). */
+export const photo = $state({ src: null as string | null });
 
 /* ── Derived helpers ────────────────────────────────────── */
 export const sectionById = (id: string) => layout.sections.find((s) => s.id === id);
@@ -126,8 +181,12 @@ export const activePreset = (): PresetKey | null => {
 /** CSS custom properties consumed by `.doc` and the templates. */
 export const docStyle = () => {
   const s = layout.spacing;
+  const userFont = layout.fontFamily !== "template" ? FONT_FAMILIES[layout.fontFamily].css : null;
   return [
-    `--doc-font:${FONT_FAMILIES[layout.fontFamily].css}`,
+    // The original templates read --doc-font; config templates prefer --doc-font-user and fall
+    // back to the font the template itself declares.
+    `--doc-font:${(userFont ?? FONT_FAMILIES["instrument-sans"].css)}`,
+    ...(userFont ? [`--doc-font-user:${userFont}`] : []),
     `--fs:${SIZE_SCALE[layout.fontSize]}`,
     `--pad-t:${s.mt}mm`, `--pad-b:${s.mb}mm`, `--pad-l:${s.ml}mm`, `--pad-r:${s.mr}mm`,
     `--gap-section:${s.section}px`, `--gap-entry:${s.entry}px`,
@@ -163,7 +222,7 @@ export const resetSpacing = (key: SpacingKey) => {
 };
 
 export const resetAll = () => {
-  layout.fontFamily = "instrument-sans";
+  layout.fontFamily = "template";
   layout.fontSize = "medium";
   Object.assign(layout.spacing, PRESETS.normal);
   layout.basePreset = "normal";
@@ -221,17 +280,64 @@ export const resetSectionTitle = (id: string) => {
 };
 
 let uid = 0;
-export const addSection = (title: string, custom = false) => {
+
+export interface NewSection {
+  title: string;
+  preset?: string | null;
+  contentType: ContentType;
+  /** Region chosen in "Where should it go?". null = each template uses its own default. */
+  region?: string | null;
+}
+
+export const addSection = (opts: NewSection) => {
   const id = `list-${Date.now().toString(36)}-${uid++}`;
   layout.sections.push({
-    id, type: "list", title, defaultTitle: title, hidden: false, pageBreak: false, items: [""],
+    id, type: "list", title: opts.title, defaultTitle: opts.title, hidden: false, pageBreak: false,
+    // text/chips/bullets/... start with one empty row to type into; dividers and photos have no rows.
+    items: opts.contentType === "divider" || opts.contentType === "photo" ? [] : [""],
+    contentType: opts.contentType, display: null, region: opts.region ?? null, preset: opts.preset ?? null,
   });
-  if (custom) session.renaming = id;
   return id;
 };
 export const deleteSection = (id: string) => {
   const i = layout.sections.findIndex((s) => s.id === id && s.type === "list");
   if (i >= 0) layout.sections.splice(i, 1);
+};
+
+/* ── Regions & content types (template-aware) ───────────── */
+export const setSectionRegion = (id: string, region: string | null) => {
+  const s = sectionById(id);
+  if (s) s.region = region;
+};
+export const setSectionDisplay = (id: string, display: DisplayChoice | null) => {
+  const s = sectionById(id);
+  if (s) s.display = display;
+};
+
+/** Sections the given template actually renders (Contact only exists where the template supports it). */
+export const sectionsFor = (t: Template) =>
+  layout.sections.filter((s) => s.type !== "contact" || t.features.contact);
+
+export const keyOf = (s: SectionState): SectionKey => sectionKey(s);
+export const defaultRegionOf = (s: SectionState, t: Template) => defaultRegionFor(keyOf(s), t);
+
+/** Types whose "Display as" can be changed (item-based sections). */
+const DISPLAYABLE: ContentType[] = ["chips", "bullets", "numbered", "table"];
+export const isDisplayable = (s: SectionState, t: Template) =>
+  t.kind === "config" && !!t.features.display && s.type !== "contact" &&
+  (s.type === "skills" || (s.type === "list" && DISPLAYABLE.includes(s.contentType)));
+
+/**
+ * The content type to render, plus whether it is a "comma list" (items joined into text).
+ * Order: the user's choice, then the template's default for this kind, then the section's own type.
+ */
+export const renderTypeOf = (s: SectionState, t: Template): { type: ContentType; comma: boolean } => {
+  if (isDisplayable(s, t)) {
+    const choice = s.display ?? (t.kind === "config" ? t.defaultDisplay?.[keyOf(s)] : undefined) ?? null;
+    if (choice === "comma") return { type: "text", comma: true };
+    if (choice) return { type: choice, comma: false };
+  }
+  return { type: s.contentType, comma: false };
 };
 
 /* ── Attachments used by the templates ──────────────────── */
@@ -261,11 +367,12 @@ export const resetBlock = (id: string) => {
 };
 
 /** Marks an element as a spacing-handle anchor and applies its gap override. */
-export const gapAnchor = (id: string, kind: "section" | "entry") => (node: HTMLElement) => {
+export const gapAnchor = (id: string, kind: "section" | "entry", offsetPx = 0) => (node: HTMLElement) => {
   node.dataset.gap = id;
   node.dataset.gapKind = kind;
   const override = layout.gaps[id];
-  const base = kind === "section" ? layout.spacing.section : layout.spacing.entry;
+  // offsetPx: how far the template's own gap sits above the Customize value (0 for the originals).
+  const base = (kind === "section" ? layout.spacing.section : layout.spacing.entry) + offsetPx;
   node.style.marginTop = override === undefined ? "" : `${override - base}px`;
   return () => {
     delete node.dataset.gap;

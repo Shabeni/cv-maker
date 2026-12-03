@@ -8,12 +8,14 @@
   const shown = $derived(
     layout.sections.filter(
       (s) =>
+        // Contact is a section only in templates that support it; the originals keep it in the header.
+        s.type !== "contact" &&
         !s.hidden &&
         !(s.type === "projects" && data.projects.length === 0) &&
         !(s.type === "list" && filled(s.items).length === 0),
     ),
   );
-  const allHidden = $derived(layout.sections.every((s) => s.hidden));
+  const allHidden = $derived(layout.sections.filter((s) => s.type !== "contact").every((s) => s.hidden));
 </script>
 
 <div class="min" style="zoom: var(--fs, 1);">

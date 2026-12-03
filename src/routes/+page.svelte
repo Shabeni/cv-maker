@@ -1,22 +1,15 @@
 <script lang="ts">
-  import Default from "$lib/templates/default.svelte";
-  import Minimal from "$lib/templates/minimal.svelte";
-  import Tile from "$lib/templates/tile.svelte";
+  import { LEGACY_COMPONENTS } from "$lib/templates";
+  import TemplateRenderer from "$lib/templates/renderer.svelte";
+  import { activeTemplate } from "$lib/templates/active.svelte";
 
   import Ui from "$lib/ui/index.svelte";
-  import { page } from "$app/state";
   import { onMount } from "svelte";
   import { ui } from "$lib/state/index.svelte";
 
-  let themes = {
-    default: Default,
-    minimal: Minimal,
-    tile:Tile,
-  };
-
-  let Component = $derived(
-    themes[page.url.searchParams.get("theme") || "default"],
-  );
+  // Original templates are real components; every config template goes through one renderer.
+  const tpl = $derived(activeTemplate());
+  const Legacy = $derived(tpl.kind === "legacy" ? LEGACY_COMPONENTS[tpl.id] : null);
 
   onMount(() => {
     document.body.style.overflow = ui.mode == "split"
@@ -26,5 +19,9 @@
 </script>
 
 <Ui>
-  <Component />
+  {#if tpl.kind === "config"}
+    <TemplateRenderer config={tpl} />
+  {:else if Legacy}
+    <Legacy />
+  {/if}
 </Ui>

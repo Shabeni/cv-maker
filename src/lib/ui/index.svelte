@@ -10,6 +10,7 @@
   import CustomizeDrawer from "./customize-drawer.svelte";
   import PreviewEditor from "./preview-editor.svelte";
   import { layout, session, docStyle } from "$lib/state/layout.svelte";
+  import { activeTemplate } from "$lib/templates/active.svelte";
 
   let { children } = $props();
 
@@ -38,13 +39,19 @@
   // Sync @page margins with Customize spacing so every printed page has identical margins.
   $effect(() => {
     const { mt, mr, mb, ml } = layout.spacing;
+    const tpl = activeTemplate();
+    // Config templates own their page margins (pt); Customize's margins still add to them.
+    // Full-bleed templates print edge to edge and carry the margin as region padding instead.
+    const PT_MM = 25.4 / 72;
+    const m = (side: number, i: number) =>
+      tpl.kind === "config" ? (tpl.bleed ? 0 : +(tpl.margin[i] * PT_MM + (side - 12)).toFixed(2)) : side;
     let styleEl = document.getElementById("cv-print-page") as HTMLStyleElement | null;
     if (!styleEl) {
       styleEl = document.createElement("style");
       styleEl.id = "cv-print-page";
       document.head.appendChild(styleEl);
     }
-    styleEl.textContent = `@media print { @page { size: A4 portrait; margin: ${mt}mm ${mr}mm ${mb}mm ${ml}mm; } }`;
+    styleEl.textContent = `@media print { @page { size: A4 portrait; margin: ${m(mt, 0)}mm ${m(mr, 1)}mm ${m(mb, 2)}mm ${m(ml, 3)}mm; } }`;
   });
 </script>
 

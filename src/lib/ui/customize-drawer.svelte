@@ -3,9 +3,16 @@
   import { paper } from "./paper.svelte";
   import {
     layout, session, FONT_FAMILIES, PRESETS, SPACING_LIMITS, activePreset, setPreset,
-    setSpacing, resetSpacing, resetAll, editorTitle,
+    setSpacing, resetSpacing, resetAll, editorTitle, sectionsFor,
     type FontKey, type SizeKey, type PresetKey, type SpacingKey,
   } from "$lib/state/layout.svelte";
+
+  import { activeTemplate } from "$lib/templates/active.svelte";
+
+  const tpl = $derived(activeTemplate());
+  // The original templates have no font of their own: "template" shows as Instrument Sans there.
+  const fontOn = (key: FontKey) =>
+    layout.fontFamily === key || (tpl.kind === "legacy" && layout.fontFamily === "template" && key === "instrument-sans");
 
   let advancedOpen = $state(false);
   let closeBtn = $state<HTMLButtonElement | null>(null);
@@ -104,12 +111,25 @@
       <div>
         <p class="sub-label" id="lbl-font">Font family</p>
         <div class="font-cards" role="radiogroup" aria-labelledby="lbl-font">
+          {#if tpl.kind === "config"}
+            <button
+              type="button"
+              role="radio"
+              class="font-card"
+              style="grid-column: 1 / -1;"
+              aria-checked={layout.fontFamily === "template"}
+              onclick={() => (layout.fontFamily = "template")}
+            >
+              <span class="aa" style="font-family: {tpl.fonts.heading};" aria-hidden="true">Aa</span>
+              <span class="nm">Template default · {tpl.name}</span>
+            </button>
+          {/if}
           {#each FONT_KEYS as key}
             <button
               type="button"
               role="radio"
               class="font-card"
-              aria-checked={layout.fontFamily === key}
+              aria-checked={fontOn(key)}
               onclick={() => (layout.fontFamily = key)}
             >
               <span class="aa" style="font-family: {FONT_FAMILIES[key].css};" aria-hidden="true">Aa</span>
@@ -189,7 +209,7 @@
 
             <div>
               <p class="sub-label" style="margin-bottom: 4px;">Page breaks</p>
-              {#each layout.sections.filter((s) => !s.hidden) as sec (sec.id)}
+              {#each sectionsFor(tpl).filter((s) => !s.hidden) as sec (sec.id)}
                 <div class="toggle-row">
                   <span id="pb-{sec.id}">Start “{editorTitle(sec)}” on new page</span>
                   <button

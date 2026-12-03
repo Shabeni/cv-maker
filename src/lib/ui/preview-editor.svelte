@@ -2,8 +2,11 @@
   import { untrack } from "svelte";
   import {
     layout, session, FONT_FAMILIES, resetBlock, renameSection, toggleHidden,
-    nudgeSection, canNudge, type FontKey, type BlockStyle,
+    nudgeSection, canNudge, setSectionRegion, type FontKey, type BlockStyle,
   } from "$lib/state/layout.svelte";
+  import { activeTemplate } from "$lib/templates/active.svelte";
+  import { acceptingRegions, resolveRegion } from "$lib/templates/registry";
+  import { sectionById } from "$lib/state/layout.svelte";
 
   interface Props {
     /** Scrolling element that holds the sheet. */
@@ -227,6 +230,65 @@
     renameFor = null;
   };
 
+  /* ── Drag a section into another region (only offered when the template has more than one) ── */
+  const tpl = $derived(activeTemplate());
+  const canMoveRegion = $derived(acceptingRegions(tpl).length > 1);
+  let regionDrag = $state<string | null>(null);
+  let dropRegion = $state<string | null>(null);
+
+  const regionStart = (e: DragEvent, id: string) => {
+    if (!e.dataTransfer) return;
+    e.dataTransfer.setData("text/x-cv-region-move", id);
+    e.dataTransfer.effectAllowed = "move";
+    regionDrag = id;
+  };
+  const regionEnd = () => {
+    regionDrag = null;
+    dropRegion = null;
+  };
+  const regionTarget = (e: DragEvent) => {
+    const el = (e.target as Element | null)?.closest<HTMLElement>("[data-region]");
+    const id = el?.dataset.region ?? null;
+    return id && acceptingRegions(tpl).some((r) => r.id === id) ? id : null;
+  };
+
+  $effect(() => {
+    if (!canvas) return;
+    const over = (e: DragEvent) => {
+      if (!regionDrag) return;
+      const id = regionTarget(e);
+      dropRegion = id;
+      if (id) {
+        e.preventDefault();
+        if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
+      }
+    };
+    const drop = (e: DragEvent) => {
+      const sid = e.dataTransfer?.getData("text/x-cv-region-move");
+      const target = regionTarget(e);
+      if (sid && target) {
+        e.preventDefault();
+        const sec = sectionById(sid);
+        // Saving the region only when it actually changes keeps untouched sections on template defaults.
+        if (sec && resolveRegion(sec, tpl) !== target) setSectionRegion(sid, target);
+      }
+      regionEnd();
+    };
+    canvas.addEventListener("dragover", over);
+    canvas.addEventListener("drop", drop);
+    return () => {
+      canvas.removeEventListener("dragover", over);
+      canvas.removeEventListener("drop", drop);
+    };
+  });
+
+  const dropBox = $derived.by(() => {
+    tick;
+    if (!wrap || !dropRegion) return null;
+    const el = q("data-region", dropRegion);
+    return el ? rel(el) : null;
+  });
+
   /* ── Spacing handles ──────────────────────────────────── */
   type Zone = { id: string; kind: string; x: number; y: number; w: number; h: number; value: number; unit: number };
   const zones = $derived.by<Zone[]>(() => {
@@ -300,6 +362,10 @@
     <div class="edit-box is-selected" style="left:{selBox.x}px;top:{selBox.y}px;width:{selBox.w}px;height:{selBox.h}px;"></div>
   {/if}
 
+  {#if dropBox}
+    <div class="edit-box is-drop" style="left:{dropBox.x}px;top:{dropBox.y}px;width:{dropBox.w}px;height:{dropBox.h}px;"></div>
+  {/if}
+
   <!-- Block toolbar -->
   {#if selBox && metrics}
     {@const pos = barPos(selBox, barH)}
@@ -370,6 +436,19 @@
           onblur={commitRename}
         />
       {:else}
+        {#if canMoveRegion}
+          <button
+            type="button"
+            class="tb"
+            draggable="true"
+            aria-label="Drag to another region"
+            title="Drag to another region"
+            style="cursor: grab;"
+            ondragstart={(e) => regionStart(e, secId)}
+            ondragend={regionEnd}
+          ><i class="i-tabler:grip-vertical"></i></button>
+          <span class="tb-sep"></span>
+        {/if}
         <button type="button" class="tb" aria-label="Rename section" title="Rename" onclick={startRename}><i class="i-tabler:pencil"></i></button>
         <button type="button" class="tb" aria-label="Hide section" title="Hide" onclick={() => (hoverSection = null, toggleHidden(secId))}><i class="i-tabler:eye-off"></i></button>
         <span class="tb-sep"></span>
