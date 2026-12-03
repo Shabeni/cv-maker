@@ -4,21 +4,16 @@
   import { visibleContact } from "$lib/state/contact.svelte";
   import { layout, resumeTitle, blk, gapAnchor } from "$lib/state/layout.svelte";
   import EmptyPreview from "$lib/ui/empty-preview.svelte";
+  import { hasLegacyListContent, itemsOf, presetEntriesOf, usesLegacyChips } from "./content.svelte";
 
   // Header contact line: saved order, no hidden/deleted/empty items. Same kinds as before.
   const contact = $derived(visibleContact(["email", "phone", "website", "github"]));
 
-  const filled = (items: string[]) => items.filter((i) => i.trim());
-  const shown = $derived(
-    layout.sections.filter(
-      (s) =>
-        // Contact is a section only in templates that support it; the originals keep it in the header.
-        s.type !== "contact" &&
-        !s.hidden &&
-        !(s.type === "projects" && data.projects.length === 0) &&
-        !(s.type === "list" && filled(s.items).length === 0),
-    ),
-  );
+  const shown = $derived(layout.sections.filter((s) =>
+    !s.hidden && s.type !== "contact" &&
+    !(s.type === "projects" && data.projects.length === 0) &&
+    (s.type !== "list" || hasLegacyListContent(s)),
+  ));
   const allHidden = $derived(layout.sections.filter((s) => s.type !== "contact").every((s) => s.hidden));
 </script>
 
@@ -121,10 +116,42 @@
             </div>
           {/each}
         </div>
+      {:else if sec.contentType === "entry"}
+        <div class="min-body">
+          {#each presetEntriesOf(sec) as row (row.id)}
+            <div data-preset-entry={row.id}
+              {@attach blk(`entry:${sec.id}:${row.id}`, "Entry")}
+              {@attach gapAnchor(`entry:${sec.id}:${row.id}`, "entry")}
+            >
+              {#if row.title || row.meta}
+                <div class="frow justify-between flex-wrap">
+                  {#if row.title}<h3 class="text-xl font-semibold">{row.title}</h3>{/if}
+                  {#if row.meta}<span class="ml-auto text-right">{row.meta}</span>{/if}
+                </div>
+              {/if}
+              {#if row.org}<p class="text-lg">{row.org}</p>{/if}
+              {#if row.bullets.length}
+                <ul class="list-disc ml5 min-bullets">
+                  {#each row.bullets as line, j}
+                    <li {@attach blk(`bullet:${sec.id}:${row.id}:${j}`, "Bullet point")}>{line}</li>
+                  {/each}
+                </ul>
+              {/if}
+              {#if row.text}<p class="preset-entry-detail">{row.text}</p>{/if}
+              {#if row.link}<a href={row.link.href} target="_blank" rel="noopener noreferrer">{row.link.text}</a>{/if}
+            </div>
+          {/each}
+        </div>
+      {:else if usesLegacyChips(sec)}
+        <ul class="frow flex-wrap preset-chips">
+          {#each itemsOf(sec) as item, j}
+            <li class="border brd-fg px-2" {@attach blk(`chip:${sec.id}:${j}`, "Chip")}>{item.text}</li>
+          {/each}
+        </ul>
       {:else}
         <ul class="list-disc ml5 min-bullets">
-          {#each filled(sec.items) as item, j}
-            <li {@attach blk(`bullet:${sec.id}:0:${j}`, "Bullet point")}>{item}</li>
+          {#each itemsOf(sec) as item, j}
+            <li {@attach blk(`bullet:${sec.id}:0:${j}`, "Bullet point")}>{item.text}</li>
           {/each}
         </ul>
       {/if}

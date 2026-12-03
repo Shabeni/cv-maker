@@ -5,7 +5,7 @@
   import {
     layout, session, sectionById, editorTitle, renameSection, resetSectionTitle,
     toggleHidden, deleteSection, moveSection, nudgeSection, setSectionRegion, setSectionDisplay,
-    isDisplayable, DISPLAY_OPTIONS, renderTypeOf,
+    isDisplayable, isStructuredLanguages, DISPLAY_OPTIONS, renderTypeOf,
   } from "$lib/state/layout.svelte";
   import { activeTemplate } from "$lib/templates/active.svelte";
   import { acceptingRegions, resolveRegion } from "$lib/templates/registry";
@@ -42,6 +42,9 @@
   const regions = $derived(acceptingRegions(tpl));
   const showRegion = $derived(!!sec && regions.length > 1);
   const showDisplay = $derived(!!sec && isDisplayable(sec, tpl));
+  const displayOptions = $derived(sec && isStructuredLanguages(sec)
+    ? DISPLAY_OPTIONS.filter((o) => o.value === "chips" || o.value === "bullets")
+    : DISPLAY_OPTIONS);
   const regionValue = $derived(sec ? resolveRegion(sec, tpl) : "");
   const displayValue = $derived(sec ? renderTypeOf(sec, tpl) : null);
   const displayCurrent = $derived(
@@ -306,7 +309,7 @@
                 value={displayCurrent}
                 onchange={(e) => setSectionDisplay(sec.id, e.currentTarget.value as DisplayChoice)}
               >
-                {#each DISPLAY_OPTIONS as o}<option value={o.value}>{o.label}</option>{/each}
+                {#each displayOptions as o}<option value={o.value}>{o.label}</option>{/each}
               </select>
             </label>
           {/if}

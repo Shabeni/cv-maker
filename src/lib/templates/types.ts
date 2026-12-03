@@ -111,7 +111,8 @@ export interface TemplateStyles {
   text: TextStyle;
   bullets: ListStyle;
   numbered: ListStyle;
-  entry: EntryStyle;
+  /** Omit to derive an entry style from this template's title, text and bullet styles. */
+  entry?: EntryStyle;
   chips: ChipStyle;
   table: TableStyle;
   divider: { color: ColorToken; width: number };

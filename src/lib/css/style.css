@@ -790,6 +790,9 @@ input[type="checkbox"] { accent-color: var(--fg); cursor: pointer; }
 .doc h1 { font-family: var(--font-serif); font-weight: 400; }
 .doc h2, .doc h3, .doc h4 { font-family: var(--doc-font, var(--font-sans)); font-weight: 500; }
 
+#resume :is([data-preset-entry], .preset-chips, .preset-chips li) { min-width: 0; overflow-wrap: anywhere; }
+#resume .preset-entry-detail { white-space: pre-line; }
+
 /* ── Print ───────────────────────────────────────────────── */
 @media print {
   @page {

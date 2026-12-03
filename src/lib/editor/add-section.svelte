@@ -2,8 +2,9 @@
   import { tick } from "svelte";
   import FigIcon from "$lib/ui/fig-icon.svelte";
   import {
-    layout, addSection, SECTION_PRESETS, CUSTOM_TYPES, session, type SectionPreset,
+    layout, addSection, CUSTOM_TYPES, session,
   } from "$lib/state/layout.svelte";
+  import { SECTION_PRESETS, type SectionPreset } from "$lib/state/section-presets";
   import { activeTemplate } from "$lib/templates/active.svelte";
   import { acceptingRegions, defaultRegionFor } from "$lib/templates/registry";
   import type { ContentType, SectionKey } from "$lib/templates/types";
@@ -48,7 +49,7 @@
     draftTitle = p.title;
     draftType = p.type;
     if (regions.length <= 1) finish(p.title, p.key, p.type, null);
-    else toRegionStep(p.key as SectionKey);
+    else toRegionStep(p.key);
   };
 
   const pickCustom = async () => {
