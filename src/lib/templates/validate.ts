@@ -39,6 +39,15 @@ export function validateTemplate(t: Template): string[] {
     if (!approx(total, 100)) err(`column widths add up to ${total}%, expected 100%`);
   }
 
+  for (const r of regions) {
+    if (r.besideColumn !== undefined) {
+      const col = regions.find((c) => c.id === r.besideColumn);
+      if (r.position !== "top") err(`region "${r.id}": besideColumn only applies to a top region`);
+      else if (!col || col.position === "top") err(`region "${r.id}": besideColumn "${r.besideColumn}" is not a column region`);
+      else if (columns.length < 2) err(`region "${r.id}": besideColumn needs at least two column regions`);
+    }
+  }
+
   for (const [kind, region] of Object.entries(t.defaultRegions ?? {})) {
     if (!ids.has(region as string)) err(`defaultRegions.${kind} points to unknown region "${region}"`);
   }

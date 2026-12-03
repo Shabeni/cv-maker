@@ -1,6 +1,7 @@
 <script lang="ts">
   import { formatUrl, textAreaFormat } from "$lib/utils";
   import { data } from "$lib/state/index.svelte";
+  import { visibleContact } from "$lib/state/contact.svelte";
   import { layout, resumeTitle, blk, gapAnchor } from "$lib/state/layout.svelte";
   import FigIcon from "$lib/ui/fig-icon.svelte";
   import EmptyPreview from "$lib/ui/empty-preview.svelte";
@@ -12,6 +13,9 @@
   const footerName = $derived(
     [data.details.name, "CV"].filter(Boolean).join(" • "),
   );
+
+  // Header contact lines: saved order, no hidden/deleted/empty items. Same kinds as before (no LinkedIn).
+  const contact = $derived(visibleContact(["phone", "email", "location", "github", "website"]));
 
   const filled = (items: string[]) => items.filter((i) => i.trim());
   const shown = $derived(
@@ -39,31 +43,29 @@
       <p class="cv-role" {@attach blk("role", "Role")}>{data.details.role}</p>
     {/if}
 
-    <ul class="cv-contact" {@attach blk("contact", "Contact details")}>
-      {#if data.details.phone}
-        <li><FigIcon name="phone" />{data.details.phone}</li>
-      {/if}
-      {#if data.details.email}
-        <li><FigIcon name="mail" />{data.details.email}</li>
-      {/if}
-      {#if data.details.location}
-        <li><FigIcon name="pin" />{data.details.location}</li>
-      {/if}
-      {#if data.details.github}
-        <li>
-          <a href={`https://github.com/${data.details.github}`} target="_blank">
-            <FigIcon name="card" />@{data.details.github}
-          </a>
-        </li>
-      {/if}
-      {#if data.details.website}
-        <li>
-          <a href={data.details.website} target="_blank">
-            <FigIcon name="globe" />{formatUrl(data.details.website)}
-          </a>
-        </li>
-      {/if}
-    </ul>
+    {#if contact.length}
+      <ul class="cv-contact" {@attach blk("contact", "Contact details")}>
+        {#each contact as c (c.id)}
+          {#if c.kind === "github"}
+            <li>
+              <a href={`https://github.com/${c.value}`} target="_blank">
+                <FigIcon name="card" />@{c.value}
+              </a>
+            </li>
+          {:else if c.kind === "website"}
+            <li>
+              <a href={c.value} target="_blank">
+                <FigIcon name="globe" />{formatUrl(c.value)}
+              </a>
+            </li>
+          {:else if c.kind === "custom"}
+            <li>{c.label ? `${c.label}: ` : ""}{c.value}</li>
+          {:else}
+            <li><FigIcon name={c.kind === "email" ? "mail" : c.kind === "location" ? "pin" : "phone"} />{c.value}</li>
+          {/if}
+        {/each}
+      </ul>
+    {/if}
   </header>
 
   <!-- ── Sections (order, names and visibility come from the layout) ── -->

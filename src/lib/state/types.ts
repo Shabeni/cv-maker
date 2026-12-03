@@ -34,8 +34,26 @@ export interface Skill {
   icon: string | null;
 }
 
+/** The six built-in contact fields, plus user-defined "custom" items. */
+export type ContactKind = "email" | "phone" | "location" | "website" | "github" | "linkedin" | "custom";
+
+/**
+ * One row of the Contact section. Built-in kinds keep their value in `details[kind]`
+ * (so existing data and CVs keep working); custom items carry their own label + value.
+ * Array order is the display order; a kind that is absent from the array was deleted.
+ */
+export interface ContactEntry {
+  id: string;
+  kind: ContactKind;
+  hidden: boolean;
+  label?: string;
+  value?: string;
+}
+
 export interface State {
   details: Details;
+  /** Order / hidden / deleted state of the contact items. Missing in old CVs: use defaults. */
+  contact: ContactEntry[];
   workExp: WorkExp[];
   education: Education[];
   projects: Project[];

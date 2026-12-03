@@ -31,10 +31,11 @@
     grid-template-columns: minmax(0, 0.42fr) minmax(0, 1fr);
     column-gap: 8pt;
     padding: var(--tb-gap) 0;
-    border-bottom: 0.5pt solid var(--tb-rule);
+    border-bottom: var(--tb-rule-w, 0.5pt) solid var(--tb-rule);
     color: var(--tb-color);
   }
   .row:last-child { border-bottom: 0; }
-  .label { color: var(--tb-label); font-weight: 600; }
+  .label { color: var(--tb-label); font-weight: var(--tb-label-fw, 600); }
+  .value { text-align: var(--tb-align, left); }
   .span { grid-column: 1 / -1; font-weight: 400; color: var(--tb-color); }
 </style>

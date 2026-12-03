@@ -43,6 +43,12 @@ export interface RegionConfig {
   divider?: { side: "left" | "right" | "top" | "bottom"; color: string; width: number };
   /** false = the region exists but can't hold sections (e.g. a header that only shows the name). */
   accepts?: boolean;
+  /**
+   * Top regions only. Id of a column region that sits to the LEFT of this region: this region
+   * and every column after that one form a block to its right (name above two columns, with a
+   * narrow column running the full height beside it).
+   */
+  besideColumn?: string;
   /** The region that shows the person's name, role (and photo when supported). Exactly one. */
   identity?: boolean;
 }
@@ -57,6 +63,10 @@ export interface ListStyle extends TextStyle {
   /** Gap between items (pt). */
   gap: number;
   underlineLinks?: boolean;
+  /** Upper-case the items (default false). */
+  uppercase?: boolean;
+  /** Lay the items out in this many equal columns, row by row (default 1). */
+  columns?: number;
 }
 export interface ChipStyle {
   size: number; lh: number; color: ColorToken; border: ColorToken;
@@ -65,6 +75,12 @@ export interface ChipStyle {
 export interface TableStyle {
   size: number; lh: number; color: ColorToken; labelColor: ColorToken;
   rowGap: number; rule: ColorToken;
+  /** Align the value column (default left). */
+  valueAlign?: "left" | "right";
+  /** Draw a hairline between rows (default true). */
+  rules?: boolean;
+  /** Bold labels (default true). */
+  labelBold?: boolean;
 }
 export interface EntryStyle {
   titleSize: number; titleColor: ColorToken; titleFont: FontRole;
@@ -73,16 +89,23 @@ export interface EntryStyle {
   metaSize: number; metaColor: ColorToken; metaFont: FontRole;
   metaOpacity: number; metaUppercase: boolean; metaTracking: number;
   headerGap: number; innerGap: number;
+  /** Put the date line above the title (default: below). */
+  metaFirst?: boolean;
+  /** Stack title and organisation on two lines, with no separator (default: one line). */
+  stack?: boolean;
   textSize: number; textLh: number; textColor: ColorToken;
 }
 export interface TitleStyle {
   size: number; color: ColorToken; font: FontRole; uppercase?: boolean; tracking?: number;
   /** Optional hairline under the title. */
   rule?: { color: ColorToken; width: number; gap: number };
+  /** Show "01", "02"... on the right of each title, in reading order of the visible sections. */
+  numbered?: boolean;
 }
 
 export interface TemplateStyles {
-  name: { size: number; color: ColorToken; lh: number };
+  /** inlineRole: draw "Name, Role" as one heading (role in the name's style). */
+  name: { size: number; color: ColorToken; lh: number; inlineRole?: boolean };
   role: { size: number; color: ColorToken; lh: number; font: FontRole };
   sectionTitle: TitleStyle;
   text: TextStyle;
