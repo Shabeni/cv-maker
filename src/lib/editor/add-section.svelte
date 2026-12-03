@@ -95,7 +95,7 @@
   {#if open}
     <div
       class="menu up left"
-      style="right: 0; min-width: 0;"
+      style="min-width: 0;"
       role="menu"
       tabindex="-1"
       onkeydown={(e) => e.key === "Escape" && (open = false)}
@@ -116,9 +116,9 @@
 
 {#if step}
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-  <div class="dialog-scrim" onclick={(e) => e.target === e.currentTarget && close()}>
+  <div class="cv-dialog-scrim" onclick={(e) => e.target === e.currentTarget && close()}>
     <div
-      class="dialog"
+      class="cv-dialog"
       role="dialog"
       aria-modal="true"
       aria-labelledby="add-title"
@@ -150,7 +150,7 @@
             {/each}
           </fieldset>
         </div>
-        <div class="dialog-actions">
+        <div class="cv-dialog-actions">
           <button type="button" class="chip" onclick={close}>Cancel</button>
           <button type="button" class="btn-solid" onclick={customNext}>
             {regions.length <= 1 ? "Add section" : "Next"}
@@ -168,7 +168,7 @@
             </label>
           {/each}
         </fieldset>
-        <div class="dialog-actions">
+        <div class="cv-dialog-actions">
           <button type="button" class="chip" onclick={close}>Cancel</button>
           <button type="button" class="btn-solid" onclick={regionDone}>Add section</button>
         </div>
@@ -188,5 +188,5 @@
   .opt span { display: flex; flex-direction: column; gap: 1px; font: 400 13px/18px var(--font-sans); }
   .opt em { font: 400 11px/16px var(--font-mono); color: var(--muted-fg); font-style: normal; }
   .opt-group :global(input[type="radio"]) { margin: 0; }
-  :global(.dialog) .ed-option { display: flex; flex-direction: column; gap: 4px; }
+  :global(.cv-dialog) .ed-option { display: flex; flex-direction: column; gap: 4px; }
 </style>

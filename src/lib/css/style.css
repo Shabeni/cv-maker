@@ -820,7 +820,7 @@ input[type="checkbox"] { accent-color: var(--fg); cursor: pointer; }
   .drawer,
   .pill,
   .edit-layer,
-  .dialog-scrim,
+  .cv-dialog-scrim,
   .menu,
   .no-print,
   .edit-chrome {
@@ -1032,11 +1032,11 @@ input[type="checkbox"] { accent-color: var(--fg); cursor: pointer; }
 .menu-sep { height: 1px; margin: 4px 0; background: var(--border); }
 
 /* Confirm dialog */
-.dialog-scrim { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0, 0, 0, 0.55); }
-.dialog { width: 360px; max-width: 100%; padding: 20px; background: var(--surface-1); color: var(--fg); border: 1px solid var(--border-strong); border-radius: var(--radius); box-shadow: var(--shadow-pill); }
-.dialog h3 { margin: 0 0 6px; font: 400 20px/28px var(--font-serif); }
-.dialog p { margin: 0 0 16px; color: var(--muted-fg); font: 400 12px/18px var(--font-mono); }
-.dialog-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.cv-dialog-scrim { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0, 0, 0, 0.55); }
+.cv-dialog { width: 360px; max-width: 100%; padding: 20px; background: var(--surface-1); color: var(--fg); border: 1px solid var(--border-strong); border-radius: var(--radius); box-shadow: var(--shadow-pill); }
+.cv-dialog h3 { margin: 0 0 6px; font: 400 20px/28px var(--font-serif); }
+.cv-dialog p { margin: 0 0 16px; color: var(--muted-fg); font: 400 12px/18px var(--font-mono); }
+.cv-dialog-actions { display: flex; justify-content: flex-end; gap: 8px; }
 .btn-danger { display: inline-flex; align-items: center; height: 32px; padding: 0 14px; background: var(--danger); color: #fff; border: 0; border-radius: var(--radius); font: 500 12px/18px var(--font-mono-medium); cursor: pointer; }
 .btn-danger:hover { filter: brightness(1.1); }
 
