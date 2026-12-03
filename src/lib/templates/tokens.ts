@@ -49,6 +49,7 @@ function listVars(t: ConfigTemplate, r: RegionConfig, s: ListStyle, prefix: "li"
     [`--${prefix}-marker`]: MARKER[s.marker], [`--${prefix}-indent`]: `${s.indent}pt`,
     [`--${prefix}-gap`]: gap(s.gap, "--gap-bullet", 4),
     [`--${prefix}-link`]: s.underlineLinks ? "underline" : "none",
+    [`--${prefix}-tf`]: s.uppercase ? "uppercase" : "none",
   };
 }
 
@@ -85,6 +86,15 @@ export function rootVars(t: ConfigTemplate): string {
     "--en-meta-tf": st.entry.metaUppercase ? "uppercase" : "none",
     "--en-meta-tracking": `${st.entry.metaTracking}pt`,
     "--en-sep": JSON.stringify(st.entry.separator),
+    "--en-meta-order": st.entry.metaFirst ? "-1" : "0",
+    "--en-line-dir": st.entry.stack ? "column" : "row",
+    "--en-sep-display": st.entry.stack ? "none" : "inline",
+    "--tb-align": st.table.valueAlign ?? "left",
+    "--tb-rule-w": st.table.rules === false ? "0" : "0.5pt",
+    "--tb-label-fw": st.table.labelBold === false ? "400" : "600",
+    ...(st.sectionTitle.rule
+      ? { "--st-rule-w": `${st.sectionTitle.rule.width}pt`, "--st-rule-gap": `${st.sectionTitle.rule.gap}pt` }
+      : {}),
   });
 }
 
@@ -98,6 +108,7 @@ export function regionVars(t: ConfigTemplate, r: RegionConfig): string {
     "--nm-color": color(r, st.name.color), "--ro-color": color(r, st.role.color),
     "--st-color": color(r, st.sectionTitle.color), "--st-fw": title.fw,
     "--dv-color": color(r, st.divider.color),
+    ...(st.sectionTitle.rule ? { "--st-rule-color": color(r, st.sectionTitle.rule.color) } : {}),
     "--ch-color": color(r, st.chips.color), "--ch-border": color(r, st.chips.border),
     "--tb-color": color(r, st.table.color), "--tb-label": color(r, st.table.labelColor),
     "--tb-rule": color(r, st.table.rule),

@@ -59,7 +59,7 @@
   .b-entries { display: flex; flex-direction: column; gap: var(--g-entry); }
   .en { display: flex; flex-direction: column; gap: var(--en-inner-gap); }
   .head { display: flex; flex-direction: column; gap: var(--en-header-gap); }
-  .line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 2pt; margin: 0; line-height: 1.25; }
+  .line { display: flex; flex-direction: var(--en-line-dir, row); flex-wrap: wrap; align-items: baseline; gap: 0 2pt; margin: 0; line-height: 1.25; }
   .title {
     font-family: var(--en-title-ff); font-weight: var(--en-title-fw);
     font-size: var(--en-title-size); color: var(--en-title-color);
@@ -68,6 +68,7 @@
     font-family: var(--en-sep-ff); font-weight: var(--en-sep-fw);
     font-size: var(--en-title-size); color: var(--en-sep-color);
   }
+  .sep { display: var(--en-sep-display, inline); }
   .sep::before { content: var(--en-sep); }
   .org {
     font-family: var(--en-org-ff); font-weight: var(--en-org-fw);
@@ -76,6 +77,7 @@
   a.org { text-decoration: underline; }
   .meta {
     margin: 0;
+    order: var(--en-meta-order, 0);
     font-family: var(--en-meta-ff); font-weight: var(--en-meta-fw); font-style: var(--en-meta-fs);
     font-size: var(--en-meta-size); color: var(--en-meta-color); opacity: var(--en-meta-opacity);
     text-transform: var(--en-meta-tf); letter-spacing: var(--en-meta-tracking); line-height: 1.25;

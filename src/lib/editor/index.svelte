@@ -19,6 +19,11 @@
 <div class="panel-body">
   <Details />
 
+  <!-- Templates without a Contact section keep their contact lines in the header; the card still edits them. -->
+  {#if !tpl.features.contact}
+    <ContactCard />
+  {/if}
+
   {#if isTile}
     <p class="ed-hint" style="margin: 0;">
       Tile uses a fixed layout: built-in sections keep their position and name. Typography, spacing and added sections still apply.

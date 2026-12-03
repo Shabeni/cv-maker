@@ -45,6 +45,39 @@
   font-display: swap;
   src: url("/fonts/Mulish-Italic-Variable.ttf") format("truetype");
 }
+/* Aurora template. Inter comes from the URL Figma resolved for this file. Konstant Grotesk is not
+   available for this file, so Syne (same extended grotesk feel) stands in under its own names. */
+@font-face {
+  font-family: "Inter:Regular";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("https://static.figma.com/font/Inter_1") format("woff2");
+}
+@font-face {
+  font-family: "Inter:Medium";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("https://static.figma.com/font/Inter_1") format("woff2");
+}
+@font-face {
+  font-family: "Syne:Name";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("/fonts/Syne-Variable.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Syne:Label";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("/fonts/Syne-Variable.woff2") format("woff2");
+}
+/* Single-weight faces: never fake a bold on top of them. */
+.tpl[data-template="aurora"] { font-synthesis: none; }
+
 @font-face {
   font-family: "Geist Mono:Regular";
   font-style: normal;

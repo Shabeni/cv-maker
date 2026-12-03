@@ -1,8 +1,12 @@
 <script lang="ts">
   import { formatUrl, textAreaFormat } from "$lib/utils";
   import { data } from "$lib/state/index.svelte";
+  import { visibleContact } from "$lib/state/contact.svelte";
   import icons from "$lib/icons";
   import { layout } from "$lib/state/layout.svelte";
+
+  // Same kinds as before (phone, email, website, GitHub), in the saved order.
+  const contact = $derived(visibleContact(["phone", "email", "website", "github"]));
 
   // Tile keeps its fixed grid; sections the user added are appended below it.
   const extra = $derived(
@@ -23,23 +27,26 @@
   class=" mt--3 [&>section]:(p3 pb5 pl0) grid-(~ cols-[.3fr_1fr]) rid-rows-4"
 >
   <section class="grid gap1 border-(b r fg)">
-    <h3 class="uppercase font-bold">Contact</h3>
-
-    <span class="frow">{@html icons.phone} {data.details.phone} </span>
-    <span class="frow">{@html icons.mail} {data.details.email} </span>
-
-    {#if data.details.website}
-      <a class="frow" href={data.details.website} target="_blank"
-        >{@html icons.globe} {formatUrl(data.details.website)}
-      </a>
+    <!-- The cell stays (it anchors Tile's grid) but shows no title when nothing is visible. -->
+    {#if contact.length}
+      <h3 class="uppercase font-bold">Contact</h3>
     {/if}
 
-    <a
-      class="frow"
-      href={`https://github.com/${data.details.github}`}
-      target="_blank"
-      >{@html icons.github} @{data.details.github}
-    </a>
+    {#each contact as c (c.id)}
+      {#if c.kind === "website"}
+        <a class="frow" href={c.value} target="_blank"
+          >{@html icons.globe} {formatUrl(c.value)}
+        </a>
+      {:else if c.kind === "github"}
+        <a class="frow" href={`https://github.com/${c.value}`} target="_blank"
+          >{@html icons.github} @{c.value}
+        </a>
+      {:else if c.kind === "custom"}
+        <span class="frow">{c.label ? `${c.label}: ` : ""}{c.value} </span>
+      {:else}
+        <span class="frow">{@html c.kind === "email" ? icons.mail : icons.phone} {c.value} </span>
+      {/if}
+    {/each}
   </section>
 
   <section class="border-(b fg) !pl5">

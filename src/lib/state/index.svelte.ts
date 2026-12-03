@@ -1,5 +1,6 @@
 import type { State, ListsData } from "./types";
 import dummyState from "./dummydata";
+import { defaultContact } from "./contact";
 
 export let data: State = $state({
   details: {
@@ -11,6 +12,7 @@ export let data: State = $state({
     website: null,
     role: null,
   },
+  contact: defaultContact(),
 
   workExp: [{}],
   education: [{}],
@@ -50,6 +52,7 @@ export const demoState = {
 
   empty: () => {
     data.details = {};
+    data.contact = defaultContact();
     data.workExp = [];
     data.education = [];
     data.projects = [];

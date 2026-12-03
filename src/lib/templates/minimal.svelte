@@ -1,8 +1,12 @@
 <script lang="ts">
   import { formatUrl, textAreaFormat } from "$lib/utils";
   import { data } from "$lib/state/index.svelte";
+  import { visibleContact } from "$lib/state/contact.svelte";
   import { layout, resumeTitle, blk, gapAnchor } from "$lib/state/layout.svelte";
   import EmptyPreview from "$lib/ui/empty-preview.svelte";
+
+  // Header contact line: saved order, no hidden/deleted/empty items. Same kinds as before.
+  const contact = $derived(visibleContact(["email", "phone", "website", "github"]));
 
   const filled = (items: string[]) => items.filter((i) => i.trim());
   const shown = $derived(
@@ -21,17 +25,25 @@
 <div class="min" style="zoom: var(--fs, 1);">
   <h1 class="text-4xl" {@attach blk("name", "Name")}>{data.details.name}</h1>
 
-  <div class="frow mt--1" {@attach blk("contact", "Contact details")}>
-    <span> {data.details.email} </span>|
-    <span> {data.details.phone} </span>|
-    <a href={data.details.website} target="_blank">
-      {formatUrl(data.details.website)}
-    </a>
-
-    <a href={`https://github.com/${data.details.github}`} target="_blank">
-      Github: @{data.details.github}
-    </a>
-  </div>
+  {#if contact.length}
+    <div class="frow mt--1" {@attach blk("contact", "Contact details")}>
+      {#each contact as c, i (c.id)}
+        {#if c.kind === "website"}
+          <a href={c.value} target="_blank">
+            {formatUrl(c.value)}
+          </a>
+        {:else if c.kind === "github"}
+          <a href={`https://github.com/${c.value}`} target="_blank">
+            Github: @{c.value}
+          </a>
+        {:else if c.kind === "custom"}
+          <span> {c.label ? `${c.label}: ` : ""}{c.value} </span>
+        {:else}
+          <span> {c.value} </span>
+        {/if}{#if i < contact.length - 1}|{/if}
+      {/each}
+    </div>
+  {/if}
 
   {#if allHidden}
     <EmptyPreview />

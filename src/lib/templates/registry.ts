@@ -1,6 +1,7 @@
 import type { ConfigTemplate, LegacyTemplate, RegionConfig, SectionKey, Template } from "./types";
 import { validateTemplate } from "./validate";
 import { azure } from "./configs/azure";
+import { aurora } from "./configs/aurora";
 
 export * from "./types";
 export { validateTemplate } from "./validate";
@@ -39,6 +40,7 @@ const CANDIDATES: Template[] = [
   legacy("minimal", "Minimal", "Clean typographic layout with hairline rules"),
   legacy("tile", "Tile", "Structured two-column editorial grid"),
   azure,
+  aurora,
 ];
 
 /** Validate every template once, on load. Invalid ones are dropped and logged, never thrown. */
