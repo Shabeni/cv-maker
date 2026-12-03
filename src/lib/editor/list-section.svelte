@@ -1,6 +1,6 @@
 <script lang="ts">
   import FigIcon from "$lib/ui/fig-icon.svelte";
-  import { sectionById } from "$lib/state/layout.svelte";
+  import { sectionById, spliceSectionItems } from "$lib/state/layout.svelte";
   import { sectionPreset } from "$lib/state/section-presets";
   import CollapsibleSection from "./CollapsibleSection.svelte";
   import PresetEntries from "./preset-entries.svelte";
@@ -28,10 +28,10 @@
 
   const add = () => {
     if (!sec) return;
-    sec.items.push("");
+    spliceSectionItems(sec, sec.items.length, 0, "");
     focusIndex = sec.items.length - 1;
   };
-  const remove = (i: number) => sec?.items.splice(i, 1);
+  const remove = (i: number) => { if (sec) spliceSectionItems(sec, i, 1); };
 
   const MARK = /^\s*(?:[-•*–]|\d+[.)])\s+/;
   const lines = (text: string) => text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
@@ -44,7 +44,7 @@
     if (!sec || !looksLikeBullets(ls) || (sec.items[0] ?? "").trim()) return;
     e.preventDefault();
     sec.contentType = "bullets";
-    sec.items = ls.map((l) => l.replace(MARK, ""));
+    spliceSectionItems(sec, 0, sec.items.length, ...ls.map((l) => l.replace(MARK, "")));
   };
 
   // Pasting several lines into a row splits them into rows (markers stripped).
@@ -52,7 +52,7 @@
     const ls = lines(e.clipboardData?.getData("text") ?? "");
     if (!sec || ls.length < 2) return;
     e.preventDefault();
-    sec.items.splice(i, 1, ...ls.map((l) => l.replace(MARK, "")));
+    spliceSectionItems(sec, i, 1, ...ls.map((l) => l.replace(MARK, "")));
   };
 
   $effect(() => {

@@ -1,4 +1,4 @@
-import { aj as ssr_context, F as FILENAME, ak as set_ssr_context, al as Renderer, am as invalid_snippet_arguments } from "./index.js";
+import { ak as ssr_context, F as FILENAME, al as set_ssr_context, am as Renderer, an as invalid_snippet_arguments } from "./index.js";
 const autoclosing_children = {
   // based on http://developers.whatwg.org/syntax.html#syntax-tag-omission
   li: { direct: ["li"] },

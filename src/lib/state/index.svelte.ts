@@ -1,4 +1,4 @@
-import type { State, ListsData } from "./types";
+import type { State, ListsData, CardIdentity } from "./types";
 import dummyState from "./dummydata";
 import { defaultContact } from "./contact";
 
@@ -25,11 +25,15 @@ export let ui = $state({
   viewScale: 70,
 });
 
+export const cardId = (card: CardIdentity, index: number) => card.id ?? String(index);
+let cardCounter = 0;
 export const addCard = (type: ListsData) => {
-  data[type].push({});
+  data[type].push({ id: `${Date.now().toString(36)}-${cardCounter++}` });
 };
 
 export const deleteCard = (type: ListsData, index: number) => {
+  // Pin legacy position-based IDs before indices can change.
+  data[type].forEach((card, i) => { card.id ??= String(i); });
   data[type].splice(index, 1);
 };
 

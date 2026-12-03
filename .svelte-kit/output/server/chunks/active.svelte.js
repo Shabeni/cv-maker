@@ -209,6 +209,7 @@ let data = {
   skills: [{}]
 };
 let ui = { mode: "split", viewScale: 70 };
+const cardId = (card, index) => card.id ?? String(index);
 const demoState = {
   fill: () => {
     Object.assign(data.details, dummyState.details);
@@ -246,6 +247,10 @@ const FONT_FAMILIES = {
   "geist-mono": {
     label: "Geist Mono",
     css: '"Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace'
+  },
+  mulish: {
+    label: "Mulish",
+    css: '"Mulish", ui-sans-serif, system-ui, sans-serif'
   }
 };
 const SIZE_SCALE = { small: 0.92, medium: 1, large: 1.08 };
@@ -423,6 +428,9 @@ const renderTypeOf = (s, t) => {
   }
   return { type: s.contentType, comma: false };
 };
+const resetBlocks = () => {
+  layout.blocks = {};
+};
 const activeTemplate = () => resolveTemplate(page.url.searchParams.get("theme"));
 export {
   CONTACT_META as C,
@@ -432,26 +440,28 @@ export {
   SPACING_LIMITS as S,
   activeTemplate as a,
   data as b,
-  icons as c,
+  cardId as c,
   demoState as d,
-  renderTypeOf as e,
-  sectionsFor as f,
-  setSectionRegion as g,
-  setSectionDisplay as h,
+  icons as e,
+  renderTypeOf as f,
+  sectionsFor as g,
+  setSectionRegion as h,
   isStructuredLanguages as i,
-  sectionById as j,
+  setSectionDisplay as j,
   keyOf as k,
   layout as l,
-  editorTitle as m,
+  deleteSection as m,
   normalizeContact as n,
-  isDisplayable as o,
+  sectionById as o,
   photo as p,
-  deleteSection as q,
+  editorTitle as q,
   resumeTitle as r,
   session as s,
-  FONT_FAMILIES as t,
+  isDisplayable as t,
   ui as u,
-  activePreset as v,
-  canNudge as w,
-  docStyle as x
+  FONT_FAMILIES as v,
+  activePreset as w,
+  resetBlocks as x,
+  canNudge as y,
+  docStyle as z
 };

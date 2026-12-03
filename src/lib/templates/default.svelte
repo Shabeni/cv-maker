@@ -1,12 +1,12 @@
 <script lang="ts">
   import { formatUrl, textAreaFormat } from "$lib/utils";
-  import { data } from "$lib/state/index.svelte";
+  import { cardId, data } from "$lib/state/index.svelte";
   import { visibleContact } from "$lib/state/contact.svelte";
   import { layout, resumeTitle, blk, gapAnchor } from "$lib/state/layout.svelte";
   import FigIcon from "$lib/ui/fig-icon.svelte";
   import EmptyPreview from "$lib/ui/empty-preview.svelte";
   import { paper } from "$lib/ui/paper.svelte";
-  import { hasLegacyListContent, itemsOf, presetEntriesOf, usesLegacyChips } from "./content.svelte";
+  import { entryTitleId, hasLegacyListContent, itemsOf, presetEntriesOf, usesLegacyChips } from "./content.svelte";
 
   const bullets = (desc?: string | null) =>
     (textAreaFormat(desc ?? "") ?? []).filter((line) => line?.trim());
@@ -31,7 +31,7 @@
   <header class="cv-header">
     <div class="cv-titlebar">
       <h1 class="cv-name" {@attach blk("name", "Name")}>{data.details.name}</h1>
-      <span class="cv-kicker">Curriculum Vitae</span>
+      <span class="cv-kicker" {@attach blk("header:kicker", "Header label")}>Curriculum Vitae</span>
     </div>
 
     {#if data.details.role}
@@ -43,20 +43,20 @@
         {#each contact as c (c.id)}
           {#if c.kind === "github"}
             <li>
-              <a href={`https://github.com/${c.value}`} target="_blank">
+              <a {@attach blk(`contact:${c.id}`, "Contact item")} href={`https://github.com/${c.value}`} target="_blank">
                 <FigIcon name="card" />@{c.value}
               </a>
             </li>
           {:else if c.kind === "website"}
             <li>
-              <a href={c.value} target="_blank">
+              <a {@attach blk(`contact:${c.id}`, "Contact item")} href={c.value} target="_blank">
                 <FigIcon name="globe" />{formatUrl(c.value)}
               </a>
             </li>
           {:else if c.kind === "custom"}
-            <li>{c.label ? `${c.label}: ` : ""}{c.value}</li>
+            <li {@attach blk(`contact:${c.id}`, "Contact item")}>{c.label ? `${c.label}: ` : ""}{c.value}</li>
           {:else}
-            <li><FigIcon name={c.kind === "email" ? "mail" : c.kind === "location" ? "pin" : "phone"} />{c.value}</li>
+            <li {@attach blk(`contact:${c.id}`, "Contact item")}><FigIcon name={c.kind === "email" ? "mail" : c.kind === "location" ? "pin" : "phone"} />{c.value}</li>
           {/if}
         {/each}
       </ul>
@@ -81,8 +81,8 @@
       >
         <h2 class="cv-h">
           <span {@attach blk(`title:${sec.id}`, "Section title")}>{title}</span>
-          {#if sec.type === "summary"}<small>Profile overview</small>{/if}
-          {#if sec.type === "experience"}<small>Timeline</small>{/if}
+          {#if sec.type === "summary"}<small {@attach blk("label:summary", "Section label")}>Profile overview</small>{/if}
+          {#if sec.type === "experience"}<small {@attach blk("label:experience", "Section label")}>Timeline</small>{/if}
         </h2>
 
         {#if sec.type === "summary"}
@@ -90,22 +90,23 @@
         {:else if sec.type === "experience"}
           <div class="cv-body">
             {#each data.workExp as work, i}
+              {@const id = cardId(work, i)}
               <div
                 class="cv-entry"
-                {@attach blk(`entry:${sec.id}:${i}`, "Entry")}
-                {@attach gapAnchor(`entry:${sec.id}:${i}`, "entry")}
+                {@attach blk(`entry:${sec.id}:${id}`, "Entry")}
+                {@attach gapAnchor(`entry:${sec.id}:${id}`, "entry")}
               >
                 <div class="cv-line">
                   <p class="cv-line-main">
-                    {#if work.title}<strong>{work.title}</strong>{/if}
+                    {#if work.title}<strong {@attach blk(`entry:${sec.id}:${id}:title`, "Entry title")}>{work.title}</strong>{/if}
                     {#if work.title && work.company}<span class="cv-dash">—</span>{/if}
-                    {#if work.company}<span class="cv-sub">{work.company}</span>{/if}
+                    {#if work.company}<span class="cv-sub" {@attach blk(`entry:${sec.id}:${id}:org`, "Organization")}>{work.company}</span>{/if}
                   </p>
-                  <span class="cv-date">{work.date}</span>
+                  <span class="cv-date" {@attach blk(`entry:${sec.id}:${id}:date`, "Date")}>{work.date}</span>
                 </div>
                 <ul class="cv-bullets">
                   {#each bullets(work.desc) as line, j}
-                    <li {@attach blk(`bullet:${sec.id}:${i}:${j}`, "Bullet point")}>{line}.</li>
+                    <li {@attach blk(`bullet:${sec.id}:${id}:${j}`, "Bullet point")}>{line}.</li>
                   {/each}
                 </ul>
               </div>
@@ -114,24 +115,25 @@
         {:else if sec.type === "education"}
           <div class="cv-body">
             {#each data.education as edu, i}
+              {@const id = cardId(edu, i)}
               <div
                 class="cv-line"
-                {@attach blk(`entry:${sec.id}:${i}`, "Entry")}
-                {@attach gapAnchor(`entry:${sec.id}:${i}`, "entry")}
+                {@attach blk(`entry:${sec.id}:${id}`, "Entry")}
+                {@attach gapAnchor(`entry:${sec.id}:${id}`, "entry")}
               >
                 <p class="cv-line-main">
-                  {#if edu.institution}<strong>{edu.institution}</strong>{/if}
+                  {#if edu.institution}<strong {@attach blk(`entry:${sec.id}:${id}:org`, "Institution")}>{edu.institution}</strong>{/if}
                   {#if edu.institution && edu.qualification}<span class="cv-dash">•</span>{/if}
-                  {#if edu.qualification}<span class="cv-sub">{edu.qualification}</span>{/if}
+                  {#if edu.qualification}<span class="cv-sub" {@attach blk(`entry:${sec.id}:${id}:title`, "Qualification")}>{edu.qualification}</span>{/if}
                 </p>
-                <span class="cv-date">{edu.date}</span>
+                <span class="cv-date" {@attach blk(`entry:${sec.id}:${id}:date`, "Date")}>{edu.date}</span>
               </div>
             {/each}
           </div>
         {:else if sec.type === "skills"}
           <ul class="cv-skills">
             {#each data.skills as skill, i}
-              <li class="cv-skill" {@attach blk(`skill:${i}`, "Skill")}>
+              <li class="cv-skill" {@attach blk(`skill:${cardId(skill, i)}`, "Skill")}>
                 {#if skill.icon}
                   <span class="cv-skill-icon">{@html skill.icon}</span>
                 {:else}
@@ -144,18 +146,19 @@
         {:else if sec.type === "projects"}
           <div class="cv-projects">
             {#each data.projects as project, i}
+              {@const id = cardId(project, i)}
               <svelte:element
                 this={project.link ? "a" : "div"}
                 class="cv-project"
                 href={project.link || undefined}
                 target={project.link ? "_blank" : undefined}
-                {@attach blk(`project:${i}`, "Project")}
+                {@attach blk(`entry:projects:${id}`, "Project")}
               >
-                <span class="cv-project-title">
+                <span class="cv-project-title" {@attach blk(entryTitleId(sec.id, id), "Project title")}>
                   {project.name}
                   {#if project.link}<FigIcon name="arrow-up-right" />{/if}
                 </span>
-                <span class="cv-project-desc">{project.desc}</span>
+                <span class="cv-project-desc" {@attach blk(`entry:projects:${id}:text`, "Project description")}>{project.desc}</span>
               </svelte:element>
             {/each}
           </div>
@@ -170,12 +173,12 @@
                   <div class="cv-line">
                     {#if row.title || row.org}
                       <p class="cv-line-main">
-                        {#if row.title}<strong>{row.title}</strong>{/if}
+                        {#if row.title}<strong {@attach blk(`entry:${sec.id}:${row.id}:title`, "Entry title")}>{row.title}</strong>{/if}
                         {#if row.title && row.org}<span class="cv-dash">—</span>{/if}
-                        {#if row.org}<span class="cv-sub">{row.org}</span>{/if}
+                        {#if row.org}<span class="cv-sub" {@attach blk(`entry:${sec.id}:${row.id}:org`, "Organization")}>{row.org}</span>{/if}
                       </p>
                     {/if}
-                    {#if row.meta}<span class="cv-date">{row.meta}</span>{/if}
+                    {#if row.meta}<span class="cv-date" {@attach blk(`entry:${sec.id}:${row.id}:date`, "Date")}>{row.meta}</span>{/if}
                   </div>
                 {/if}
                 {#if row.bullets.length}
@@ -185,23 +188,23 @@
                     {/each}
                   </ul>
                 {/if}
-                {#if row.text}<p class="cv-summary preset-entry-detail">{row.text}</p>{/if}
+                {#if row.text}<p class="cv-summary preset-entry-detail" {@attach blk(`entry:${sec.id}:${row.id}:text`, "Entry details")}>{row.text}</p>{/if}
                 {#if row.link}
-                  <a class="cv-sub preset-entry-link" href={row.link.href} target="_blank" rel="noopener noreferrer">{row.link.text}</a>
+                  <a class="cv-sub preset-entry-link" {@attach blk(`entry:${sec.id}:${row.id}:link`, "Entry link")} href={row.link.href} target="_blank" rel="noopener noreferrer">{row.link.text}</a>
                 {/if}
               </div>
             {/each}
           </div>
         {:else if usesLegacyChips(sec)}
           <ul class="cv-skills preset-chips">
-            {#each itemsOf(sec) as item, j}
-              <li class="cv-skill" {@attach blk(`chip:${sec.id}:${j}`, "Chip")}>{item.text}</li>
+            {#each itemsOf(sec) as item}
+              <li class="cv-skill" {@attach blk(item.blockId, "Chip")}>{item.text}</li>
             {/each}
           </ul>
         {:else}
           <ul class="cv-bullets cv-list">
-            {#each itemsOf(sec) as item, j}
-              <li {@attach blk(`bullet:${sec.id}:0:${j}`, "Bullet point")}>{item.text}</li>
+            {#each itemsOf(sec) as item}
+              <li {@attach blk(item.blockId, "Bullet point")}>{item.text}</li>
             {/each}
           </ul>
         {/if}
@@ -210,8 +213,8 @@
   </div>
 
   <footer class="cv-footer">
-    <span>{footerName}</span>
-    <span>A4 • {paper.pages} {paper.pages === 1 ? "page" : "pages"}</span>
+    <span {@attach blk("footer:name", "Footer name")}>{footerName}</span>
+    <span {@attach blk("footer:pages", "Page count")}>A4 • {paper.pages} {paper.pages === 1 ? "page" : "pages"}</span>
   </footer>
 </div>
 
