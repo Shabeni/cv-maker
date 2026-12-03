@@ -3,11 +3,12 @@
   import { paper } from "./paper.svelte";
   import {
     layout, session, FONT_FAMILIES, PRESETS, SPACING_LIMITS, activePreset, setPreset,
-    setSpacing, resetSpacing, resetAll, editorTitle, sectionsFor,
+    setSpacing, resetSpacing, resetAll, resetBlocks, editorTitle, sectionsFor,
     type FontKey, type SizeKey, type PresetKey, type SpacingKey,
   } from "$lib/state/layout.svelte";
 
   import { activeTemplate } from "$lib/templates/active.svelte";
+  import ConfirmDialog from "$lib/editor/confirm-dialog.svelte";
 
   const tpl = $derived(activeTemplate());
   // The original templates have no font of their own: "template" shows as Instrument Sans there.
@@ -15,6 +16,7 @@
     layout.fontFamily === key || (tpl.kind === "legacy" && layout.fontFamily === "template" && key === "instrument-sans");
 
   let advancedOpen = $state(false);
+  let confirmResetEdits = $state(false);
   let closeBtn = $state<HTMLButtonElement | null>(null);
 
   const FONT_KEYS = Object.keys(FONT_FAMILIES) as FontKey[];
@@ -242,8 +244,15 @@
 
   <footer class="drawer-foot">
     <button type="button" class="link-btn" onclick={resetAll}>Reset all</button>
-    {#if hasBlockEdits}
-      <span class="ed-hint" style="margin: 0;">Includes preview edits</span>
-    {/if}
+    <button type="button" class="link-btn" disabled={!hasBlockEdits} onclick={() => (confirmResetEdits = true)}>Reset all edits</button>
   </footer>
 </aside>
+
+<ConfirmDialog
+  open={confirmResetEdits}
+  title="Reset all preview edits?"
+  message="This restores the template formatting for every block. Your CV content and spacing settings are kept."
+  confirmLabel="Reset all edits"
+  oncancel={() => (confirmResetEdits = false)}
+  onconfirm={() => { resetBlocks(); confirmResetEdits = false; }}
+/>

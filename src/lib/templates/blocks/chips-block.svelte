@@ -1,12 +1,12 @@
 <script lang="ts">
   import { blk } from "$lib/state/layout.svelte";
-  import type { ListItem } from "../content.svelte";
+  import { listItemLabel, type ListItem } from "../content.svelte";
   let { items, secId }: { items: ListItem[]; secId: string } = $props();
 </script>
 
 <ul class="b-chips">
-  {#each items as item, j}
-    <li {@attach blk(`chip:${secId}:${j}`, "Chip")}>{item.text}</li>
+  {#each items as item (item.blockId)}
+    <li {@attach blk(item.blockId, listItemLabel(secId, "Chip"))}>{item.text}</li>
   {/each}
 </ul>
 

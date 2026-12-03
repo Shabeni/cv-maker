@@ -11,14 +11,14 @@
 </script>
 
 <div class="b-table" role="table">
-  {#each items as item, j}
+  {#each items as item (item.blockId)}
     {@const [label, value] = split(item.text)}
-    <div class="row" role="row" {@attach blk(`row:${secId}:${j}`, "Table row")}>
+    <div class="row" role="row" data-print-keep {@attach blk(item.blockId, "Table row")}>
       {#if value !== null}
-        <span class="label" role="cell">{label}</span>
-        <span class="value" role="cell">{value}</span>
+        <span class="label" role="cell" {@attach blk(`${item.blockId}:label`, "Table label")}>{label}</span>
+        <span class="value" role="cell" {@attach blk(`${item.blockId}:value`, "Table value")}>{value}</span>
       {:else}
-        <span class="label span" role="cell">{label}</span>
+        <span class="label span" role="cell" {@attach blk(`${item.blockId}:label`, "Table label")}>{label}</span>
       {/if}
     </div>
   {/each}

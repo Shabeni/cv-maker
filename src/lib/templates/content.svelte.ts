@@ -1,12 +1,13 @@
 // Turns the app's existing data (details, work, education, skills, section items) into plain
 // content the type components can draw. Reads the same stores the editor writes to.
-import { data } from "$lib/state/index.svelte";
+import { cardId, data } from "$lib/state/index.svelte";
 import { visibleContact } from "$lib/state/contact.svelte";
 import { formatUrl, textAreaFormat } from "$lib/utils";
 import { isStructuredLanguages, photo, type SectionState } from "$lib/state/layout.svelte";
 import type { ContentType } from "./types";
 
 export interface ListItem {
+  blockId: string;
   text: string;
   href?: string;
 }
@@ -28,17 +29,18 @@ const url = (u: string) => (/^https?:\/\//i.test(u) ? u : `https://${u}`);
 export function contactItems(): ListItem[] {
   return visibleContact().map((c): ListItem => {
     const v = c.value;
+    const blockId = `contact:${c.id}`;
     switch (c.kind) {
-      case "website": return { text: formatUrl(v), href: url(v) };
-      case "email": return { text: v, href: `mailto:${v}` };
-      case "phone": return { text: v, href: `tel:${v.replace(/\s+/g, "")}` };
-      case "github": return { text: `@${v}`, href: `https://github.com/${v}` };
-      case "linkedin": return { text: formatUrl(v), href: url(v) };
+      case "website": return { blockId, text: formatUrl(v), href: url(v) };
+      case "email": return { blockId, text: v, href: `mailto:${v}` };
+      case "phone": return { blockId, text: v, href: `tel:${v.replace(/\s+/g, "")}` };
+      case "github": return { blockId, text: `@${v}`, href: `https://github.com/${v}` };
+      case "linkedin": return { blockId, text: formatUrl(v), href: url(v) };
       case "custom": {
         const text = c.label ? `${c.label}: ${v}` : v;
-        return /^https?:\/\//i.test(v) ? { text, href: v } : { text };
+        return /^https?:\/\//i.test(v) ? { blockId, text, href: v } : { blockId, text };
       }
-      default: return { text: v };
+      default: return { blockId, text: v };
     }
   });
 }
@@ -47,15 +49,23 @@ export function contactItems(): ListItem[] {
 export function itemsOf(sec: SectionState): ListItem[] {
   if (sec.type === "contact") return contactItems();
   if (sec.type === "skills") {
-    return data.skills.filter((s) => s.name?.trim()).map((s) => ({ text: s.name as string }));
+    return data.skills.map((s, i) => ({ blockId: `skill:${cardId(s, i)}`, text: s.name ?? "" }))
+      .filter((item) => item.text.trim());
   }
   if (sec.preset === "languages" && sec.entries) {
     return sec.entries
-      .map((entry) => ({ text: [entry.title?.trim(), entry.level?.trim()].filter(Boolean).join(" — ") }))
+      .map((entry) => ({ blockId: `item:${sec.id}:${entry.id}`, text: [entry.title?.trim(), entry.level?.trim()].filter(Boolean).join(" — ") }))
       .filter((item) => item.text);
   }
-  return sec.items.filter((i) => i?.trim()).map((text) => ({ text }));
+  return sec.items.map((text, i) => ({ blockId: `item:${sec.id}:${sec.itemIds?.[i] ?? i}`, text }))
+    .filter((item) => item.text?.trim());
 }
+
+export const textBlockId = (sectionId: string) => sectionId === "summary" ? "summary-text" : `text:${sectionId}`;
+export const entryTitleId = (sectionId: string, entryId: string) =>
+  sectionId === "projects" ? `project:${entryId}` : `entry:${sectionId}:${entryId}:title`;
+export const listItemLabel = (sectionId: string, fallback: string) =>
+  sectionId === "skills" ? "Skill" : sectionId === "contact" ? "Contact item" : fallback;
 
 /** Paragraph text for the "text" type (About, a custom text block, or a comma list). */
 export function textOf(sec: SectionState, comma: boolean): string {
@@ -96,13 +106,13 @@ export function presetEntriesOf(sec: SectionState): EntryRow[] {
 export function entriesOf(sec: SectionState): EntryRow[] {
   switch (sec.type) {
     case "experience": return data.workExp.map((w, i) => ({
-      id: String(i), title: w.title ?? "", org: w.company ?? "", meta: w.date ?? "", bullets: bulletLines(w.desc), text: "",
+      id: cardId(w, i), title: w.title ?? "", org: w.company ?? "", meta: w.date ?? "", bullets: bulletLines(w.desc), text: "",
     }));
     case "education": return data.education.map((e, i) => ({
-      id: String(i), title: e.qualification ?? "", org: e.institution ?? "", meta: e.date ?? "", bullets: [], text: "",
+      id: cardId(e, i), title: e.qualification ?? "", org: e.institution ?? "", meta: e.date ?? "", bullets: [], text: "",
     }));
     case "projects": return data.projects.map((p, i) => ({
-      id: String(i), title: p.name ?? "", org: p.link ? formatUrl(p.link) : "", meta: "", bullets: [],
+      id: cardId(p, i), title: p.name ?? "", org: p.link ? formatUrl(p.link) : "", meta: "", bullets: [],
       text: p.desc ?? "", href: p.link ? url(p.link) : undefined,
     }));
     default: return presetEntriesOf(sec);

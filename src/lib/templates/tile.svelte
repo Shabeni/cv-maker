@@ -1,10 +1,10 @@
 <script lang="ts">
   import { formatUrl, textAreaFormat } from "$lib/utils";
-  import { data } from "$lib/state/index.svelte";
+  import { cardId, data } from "$lib/state/index.svelte";
   import { visibleContact } from "$lib/state/contact.svelte";
   import icons from "$lib/icons";
   import { layout, blk, gapAnchor } from "$lib/state/layout.svelte";
-  import { hasLegacyListContent, itemsOf, presetEntriesOf, usesLegacyChips } from "./content.svelte";
+  import { entryTitleId, hasLegacyListContent, itemsOf, presetEntriesOf, usesLegacyChips } from "./content.svelte";
 
   // Same kinds as before (phone, email, website, GitHub), in the saved order.
   const contact = $derived(visibleContact(["phone", "email", "website", "github"]));
@@ -18,8 +18,8 @@
 <div class="tile" style="zoom: var(--fs, 1);">
 
 <div class="text-center border-(y fg) py-6 -mt-3">
-  <h1 class="text-4xl tracking-wide">{data.details.name}</h1>
-  <p class="uppercase tracking-widest  mt2">
+  <h1 class="text-4xl tracking-wide" {@attach blk("name", "Name")}>{data.details.name}</h1>
+  <p class="uppercase tracking-widest  mt2" {@attach blk("role", "Role")}>
     {data.details.role}
   </p>
 </div>
@@ -30,42 +30,43 @@
   <section class="grid gap1 border-(b r fg)">
     <!-- The cell stays (it anchors Tile's grid) but shows no title when nothing is visible. -->
     {#if contact.length}
-      <h3 class="uppercase font-bold">Contact</h3>
+      <h3 class="uppercase font-bold" {@attach blk("title:contact", "Section title")}>Contact</h3>
     {/if}
 
     {#each contact as c (c.id)}
       {#if c.kind === "website"}
-        <a class="frow" href={c.value} target="_blank"
+        <a class="frow" {@attach blk(`contact:${c.id}`, "Contact item")} href={c.value} target="_blank"
           >{@html icons.globe} {formatUrl(c.value)}
         </a>
       {:else if c.kind === "github"}
-        <a class="frow" href={`https://github.com/${c.value}`} target="_blank"
+        <a class="frow" {@attach blk(`contact:${c.id}`, "Contact item")} href={`https://github.com/${c.value}`} target="_blank"
           >{@html icons.github} @{c.value}
         </a>
       {:else if c.kind === "custom"}
-        <span class="frow">{c.label ? `${c.label}: ` : ""}{c.value} </span>
+        <span class="frow" {@attach blk(`contact:${c.id}`, "Contact item")}>{c.label ? `${c.label}: ` : ""}{c.value} </span>
       {:else}
-        <span class="frow">{@html c.kind === "email" ? icons.mail : icons.phone} {c.value} </span>
+        <span class="frow" {@attach blk(`contact:${c.id}`, "Contact item")}>{@html c.kind === "email" ? icons.mail : icons.phone} {c.value} </span>
       {/if}
     {/each}
   </section>
 
   <section class="border-(b fg) !pl5">
-    <h3 class="uppercase font-bold">Summary</h3>
-    <p class="mt-2 text-sm">{data.details.about}</p>
+    <h3 class="uppercase font-bold" {@attach blk("title:summary", "Section title")}>Summary</h3>
+    <p class="mt-2 text-sm" {@attach blk("summary-text", "Summary text")}>{data.details.about}</p>
   </section>
 
   <section class="grid gap1 border-(b r fg)">
-    <h3 class="uppercase font-bold">Education</h3>
+    <h3 class="uppercase font-bold" {@attach blk("title:education", "Section title")}>Education</h3>
 
     <div class="space-y-4">
-      {#each data.education as edu}
+      {#each data.education as edu, i}
+        {@const id = cardId(edu, i)}
         <div>
-          <p class="font-semibold">{edu.institution}</p>
-          <p class="text-sm">{edu.qualification}</p>
-          <p class="text-xs text-muted-fg">{edu.date}</p>
+          <p class="font-semibold" {@attach blk(`entry:education:${id}:org`, "Institution")}>{edu.institution}</p>
+          <p class="text-sm" {@attach blk(`entry:education:${id}:title`, "Qualification")}>{edu.qualification}</p>
+          <p class="text-xs text-muted-fg" {@attach blk(`entry:education:${id}:date`, "Date")}>{edu.date}</p>
           {#if edu.gpa}
-            <p class="text-xs">GPA: {edu.gpa}</p>
+            <p class="text-xs" {@attach blk(`entry:education:${id}:gpa`, "GPA")}>GPA: {edu.gpa}</p>
           {/if}
         </div>
       {/each}
@@ -73,17 +74,18 @@
   </section>
 
   <section class="row-span-2 !pl5 flex flex-col gap3">
-    <h3 class="uppercase font-bold -mb-2">Work Experience</h3>
-    {#each data.workExp as work}
+    <h3 class="uppercase font-bold -mb-2" {@attach blk("title:experience", "Section title")}>Work Experience</h3>
+    {#each data.workExp as work, i}
+      {@const id = cardId(work, i)}
       <div>
         <div class="flex justify-between">
-          <span class="font-semibold text-lg">{work.title}</span>
-          <span class="text-sm text-muted-fg">{work.date}</span>
+          <span class="font-semibold text-lg" {@attach blk(`entry:experience:${id}:title`, "Entry title")}>{work.title}</span>
+          <span class="text-sm text-muted-fg" {@attach blk(`entry:experience:${id}:date`, "Date")}>{work.date}</span>
         </div>
-        <p class="mb2">{work.company}</p>
+        <p class="mb2" {@attach blk(`entry:experience:${id}:org`, "Organization")}>{work.company}</p>
         <ul class="list-disc ml-5 text-sm space-y-1">
-          {#each textAreaFormat(work.desc) as line}
-            <li>{line}</li>
+          {#each textAreaFormat(work.desc) as line, j}
+            <li {@attach blk(`bullet:experience:${id}:${j}`, "Bullet point")}>{line}</li>
           {/each}
         </ul>
       </div>
@@ -91,11 +93,11 @@
   </section>
 
   <section class="flex flex-col gap3 border-( r fg)">
-    <h3 class="uppercase font-bold">Skills</h3>
+    <h3 class="uppercase font-bold" {@attach blk("title:skills", "Section title")}>Skills</h3>
 
     <ul class="frow flex-wrap">
-      {#each data.skills as x}
-        <span class="badge-outline brd-fg">{x.name}</span>
+      {#each data.skills as x, i}
+        <span class="badge-outline brd-fg" {@attach blk(`skill:${cardId(x, i)}`, "Skill")}>{x.name}</span>
       {/each}
     </ul>
   </section>
@@ -105,14 +107,15 @@
   <!-- Projects (optional, not in your screenshot) -->
   {#if data.projects.length > 0}
     <section class="col-span-full pl5">
-      <h3 class="uppercase font-bold mb3">Projects</h3>
-      {#each data.projects as x}
+      <h3 class="uppercase font-bold mb3" {@attach blk("title:projects", "Section title")}>Projects</h3>
+      {#each data.projects as x, i}
+        {@const id = cardId(x, i)}
         <div class="brd-fg p3 flex-col flex gap1">
           <div class="flex justify-between items-center">
-            <p class="font-semibold">{x.name}</p>
-            <a href={x.link} target="_blank">Link</a>
+            <p class="font-semibold" {@attach blk(entryTitleId("projects", id), "Project title")}>{x.name}</p>
+            <a {@attach blk(`entry:projects:${id}:link`, "Project link")} href={x.link} target="_blank">Link</a>
           </div>
-          <p class="text-sm">{x.desc}</p>
+          <p class="text-sm" {@attach blk(`entry:projects:${id}:text`, "Project description")}>{x.desc}</p>
         </div>
       {/each}
     </section>
@@ -135,11 +138,11 @@
             >
               {#if row.title || row.meta}
                 <div class="flex justify-between flex-wrap gap-x-3">
-                  {#if row.title}<span class="font-semibold text-lg">{row.title}</span>{/if}
-                  {#if row.meta}<span class="text-sm text-muted-fg ml-auto">{row.meta}</span>{/if}
+                  {#if row.title}<span class="font-semibold text-lg" {@attach blk(`entry:${sec.id}:${row.id}:title`, "Entry title")}>{row.title}</span>{/if}
+                  {#if row.meta}<span class="text-sm text-muted-fg ml-auto" {@attach blk(`entry:${sec.id}:${row.id}:date`, "Date")}>{row.meta}</span>{/if}
                 </div>
               {/if}
-              {#if row.org}<p class:mb2={row.bullets.length > 0}>{row.org}</p>{/if}
+              {#if row.org}<p class:mb2={row.bullets.length > 0} {@attach blk(`entry:${sec.id}:${row.id}:org`, "Organization")}>{row.org}</p>{/if}
               {#if row.bullets.length}
                 <ul class="list-disc ml-5 text-sm tile-bullets">
                   {#each row.bullets as line, j}
@@ -147,21 +150,21 @@
                   {/each}
                 </ul>
               {/if}
-              {#if row.text}<p class="text-sm preset-entry-detail">{row.text}</p>{/if}
-              {#if row.link}<a href={row.link.href} target="_blank" rel="noopener noreferrer">{row.link.text}</a>{/if}
+              {#if row.text}<p class="text-sm preset-entry-detail" {@attach blk(`entry:${sec.id}:${row.id}:text`, "Entry details")}>{row.text}</p>{/if}
+              {#if row.link}<a {@attach blk(`entry:${sec.id}:${row.id}:link`, "Entry link")} href={row.link.href} target="_blank" rel="noopener noreferrer">{row.link.text}</a>{/if}
             </div>
           {/each}
         </div>
       {:else if usesLegacyChips(sec)}
         <ul class="frow flex-wrap preset-chips">
-          {#each itemsOf(sec) as item, j}
-            <li class="badge-outline brd-fg" {@attach blk(`chip:${sec.id}:${j}`, "Chip")}>{item.text}</li>
+          {#each itemsOf(sec) as item}
+            <li class="badge-outline brd-fg" {@attach blk(item.blockId, "Chip")}>{item.text}</li>
           {/each}
         </ul>
       {:else}
         <ul class="list-disc ml-5 text-sm tile-bullets">
           {#each itemsOf(sec) as item}
-            <li>{item.text}</li>
+            <li {@attach blk(item.blockId, "List item")}>{item.text}</li>
           {/each}
         </ul>
       {/if}

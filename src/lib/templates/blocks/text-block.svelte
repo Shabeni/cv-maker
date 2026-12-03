@@ -1,9 +1,10 @@
 <script lang="ts">
   import { blk } from "$lib/state/layout.svelte";
-  let { text, secId }: { text: string; secId: string } = $props();
+  import { listItemLabel, textBlockId, type ListItem } from "../content.svelte";
+  let { text, secId, items }: { text: string; secId: string; items?: ListItem[] } = $props();
 </script>
 
-<p class="b-text" {@attach blk(`text:${secId}`, "Text")}>{text}</p>
+<p class="b-text" {@attach blk(textBlockId(secId), secId === "summary" ? "Summary text" : "Text")}>{#if items}{#each items as item, i (item.blockId)}<span {@attach blk(item.blockId, listItemLabel(secId, "List item"))}>{item.text}</span>{i < items.length - 1 ? ", " : ""}{/each}{:else}{text}{/if}</p>
 
 <style>
   .b-text {

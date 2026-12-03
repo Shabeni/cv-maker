@@ -1,12 +1,14 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import {
-    layout, session, FONT_FAMILIES, resetBlock, renameSection, toggleHidden,
+    layout, session, FONT_FAMILIES, resetBlock, updateBlock, renameSection, toggleHidden,
     nudgeSection, canNudge, setSectionRegion, type FontKey, type BlockStyle,
   } from "$lib/state/layout.svelte";
   import { activeTemplate } from "$lib/templates/active.svelte";
   import { acceptingRegions, resolveRegion } from "$lib/templates/registry";
   import { sectionById } from "$lib/state/layout.svelte";
+  import { blockBackground, clampPoints, fontVariant, ptToPx, pxToPt } from "./preview-format";
+  import TextColorPicker from "./text-color-picker.svelte";
 
   interface Props {
     /** Scrolling element that holds the sheet. */
@@ -110,7 +112,7 @@
         session.selected = null;
         return;
       }
-      if (t.closest("a")) e.preventDefault(); // links shouldn't navigate while editing
+      if (t.closest("a") && !(e.ctrlKey || e.metaKey)) e.preventDefault(); // modifier-click can still follow links
       const block = t.closest("[data-block]");
       session.selected = block?.getAttribute("data-block") ?? null;
     };
@@ -156,33 +158,46 @@
     const override = layout.blocks[id];
     const cs = getComputedStyle(el);
     const align = cs.textAlign === "center" ? "center" : cs.textAlign === "right" || cs.textAlign === "end" ? "right" : "left";
+    const weight = parseInt(cs.fontWeight, 10);
+    const bold = weight >= 600;
+    const italic = cs.fontStyle !== "normal";
     return {
       id,
-      size: Math.round(parseFloat(cs.fontSize)),
-      bold: parseInt(cs.fontWeight, 10) >= 600,
-      italic: cs.fontStyle === "italic",
+      size: Math.round(pxToPt(parseFloat(cs.fontSize)) * 10) / 10,
+      bold,
+      italic,
+      canBold: !!fontVariant(cs.fontFamily, bold ? 400 : 700, italic),
+      canItalic: !!fontVariant(cs.fontFamily, weight, !italic),
       align,
       font: (override?.font ?? "") as FontKey | "",
+      currentColor: cs.color,
+      color: override?.color,
+      accent: cs.getPropertyValue("--r-accent").trim() || cs.getPropertyValue("--ink").trim(),
+      muted: cs.getPropertyValue("--r-muted").trim() || cs.getPropertyValue("--ink-5").trim(),
+      background: blockBackground(el),
       edited: !!override && Object.keys(override).length > 0,
     };
   });
 
   const patch = (p: Partial<BlockStyle>) => {
     const id = session.selected;
-    if (id) layout.blocks[id] = { ...(layout.blocks[id] ?? {}), ...p };
+    if (id) updateBlock(id, p);
   };
-  const setFont = (v: string) => {
-    const id = session.selected;
-    if (!id) return;
-    if (v) return patch({ font: v as FontKey });
-    const { font: _drop, ...rest } = layout.blocks[id] ?? {};
-    layout.blocks[id] = rest;
-  };
-  const step = (d: number) => metrics && patch({ size: Math.min(72, Math.max(6, metrics.size + d)) });
+  const setFont = (v: string) => patch({ font: Object.hasOwn(FONT_FAMILIES, v) ? v as FontKey : undefined });
+  const setSize = (pt: number) => { if (Number.isFinite(pt)) patch({ size: ptToPx(clampPoints(pt)) }); };
+  const step = (d: number) => metrics && setSize(metrics.size + d);
+
+  const editDots = $derived.by(() => {
+    tick;
+    if (!wrap) return [];
+    return [...(doc()?.querySelectorAll<HTMLElement>("[data-block-edited]") ?? [])]
+      .map((el) => ({ id: el.dataset.block!, box: rel(el) }))
+      .filter(({ box }) => box.w > 0 && box.h > 0);
+  });
 
   // The customize drawer covers the right edge of the canvas; keep toolbars clear of it.
   const DRAWER_W = 360;
-  const usableW = $derived(wrapW - (session.drawer ? DRAWER_W : 0));
+  const usableW = $derived(Math.max(0, wrapW - (session.drawer ? DRAWER_W : 0)));
   let barW = $state(0);
   let barH = $state(36);
   let secBarW = $state(0);
@@ -191,7 +206,7 @@
     const above = b.y - h - 8;
     return {
       left: Math.max(8, Math.min(b.x, usableW - barW - 8)),
-      top: above >= 4 ? above : b.y + b.h + 8,
+      top: Math.max(4, Math.min(above >= 4 ? above : b.y + b.h + 8, (wrap?.clientHeight ?? 0) - h - 4)),
     };
   };
 
@@ -351,9 +366,12 @@
   const tipFor = $derived(zones.find((z) => z.id === (drag?.id ?? hoverZone)) ?? null);
 </script>
 
-<svelte:window onkeydown={(e) => e.key === "Escape" && session.selected && !renameFor && (session.selected = null)} />
+<svelte:window onkeydown={(e) => e.key === "Escape" && !e.defaultPrevented && session.selected && !renameFor && (session.selected = null)} />
 
 <div class="edit-layer edit-chrome no-print">
+  {#each editDots as { id, box } (id)}
+    <span class="edit-dot" aria-hidden="true" style:left={`${box.x + box.w - 3}px`} style:top={`${box.y - 3}px`}></span>
+  {/each}
   <!-- Hover / selection outlines -->
   {#if hoverBox}
     <div class="edit-box" style="left:{hoverBox.x}px;top:{hoverBox.y}px;width:{hoverBox.w}px;height:{hoverBox.h}px;"></div>
@@ -375,7 +393,7 @@
       role="toolbar"
       tabindex="-1"
       aria-label="Edit {selLabel}"
-      style="left:{pos.left}px;top:{pos.top}px;max-width:{Math.max(240, usableW - 16)}px;"
+      style="left:{pos.left}px;top:{pos.top}px;max-width:{Math.max(120, usableW - 16)}px;"
       bind:clientWidth={barW}
       bind:clientHeight={barH}
       onpointerenter={holdHover}
@@ -384,18 +402,34 @@
       <span class="tb-tag">{selLabel}</span>
       <span class="tb-sep"></span>
       <select aria-label="Font family" value={metrics.font} onchange={(e) => setFont((e.target as HTMLSelectElement).value)}>
-        <option value="">Inherited font</option>
+        <option value="">Template font</option>
         {#each Object.entries(FONT_FAMILIES) as [key, f]}
           <option value={key}>{f.label}</option>
         {/each}
       </select>
       <span class="tb-sep"></span>
-      <button type="button" class="tb" aria-label="Decrease font size" onclick={() => step(-1)}>−</button>
-      <span class="tb-val" aria-live="polite" aria-label="Font size {metrics.size}">{metrics.size}</span>
-      <button type="button" class="tb" aria-label="Increase font size" onclick={() => step(1)}>+</button>
+      <button type="button" class="tb" aria-label="Decrease font size" disabled={metrics.size <= 6} onclick={() => step(-1)}>−</button>
+      <span class="tb-size">
+        <input type="number" min="6" max="72" step="any" aria-label="Font size in points" value={metrics.size}
+          onchange={(e) => {
+            setSize(e.currentTarget.valueAsNumber);
+            e.currentTarget.value = String(Number.isFinite(e.currentTarget.valueAsNumber) ? clampPoints(e.currentTarget.valueAsNumber) : metrics.size);
+          }} />
+        <span aria-hidden="true">pt</span>
+      </span>
+      <button type="button" class="tb" aria-label="Increase font size" disabled={metrics.size >= 72} onclick={() => step(1)}>+</button>
       <span class="tb-sep"></span>
-      <button type="button" class="tb" aria-label="Bold" aria-pressed={metrics.bold} onclick={() => patch({ bold: !metrics.bold })}><b>B</b></button>
-      <button type="button" class="tb" aria-label="Italic" aria-pressed={metrics.italic} onclick={() => patch({ italic: !metrics.italic })}><i>I</i></button>
+      <span title={metrics.canBold ? "Bold" : "This font has no matching weight. Choose a different font to toggle bold."}>
+        <button type="button" class="tb" aria-label="Bold" aria-pressed={metrics.bold} disabled={!metrics.canBold} onclick={() => patch({ bold: !metrics.bold })}><b>B</b></button>
+      </span>
+      <span title={metrics.canItalic ? "Italic" : "This font has no matching italic or regular face. Choose a different font to toggle italic."}>
+        <button type="button" class="tb" aria-label="Italic" aria-pressed={metrics.italic} disabled={!metrics.canItalic} onclick={() => patch({ italic: !metrics.italic })}><i>I</i></button>
+      </span>
+      {#key metrics.id}
+        <TextColorPicker value={metrics?.color} current={metrics?.currentColor ?? "#000000"}
+          accent={metrics?.accent ?? "#000000"} muted={metrics?.muted ?? "#737373"}
+          background={metrics?.background ?? "#ffffff"} positionVersion={tick} onchoose={(color) => patch({ color })} />
+      {/key}
       <span class="tb-sep"></span>
       {#each [["left", "i-tabler:align-left"], ["center", "i-tabler:align-center"], ["right", "i-tabler:align-right"]] as const as [a, icon]}
         <button type="button" class="tb" aria-label="Align {a}" aria-pressed={metrics.align === a} onclick={() => patch({ align: a })}>

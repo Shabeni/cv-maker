@@ -1,6 +1,6 @@
 <script lang="ts">
   import { blk, gapAnchor, type SectionState } from "$lib/state/layout.svelte";
-  import { entriesOf } from "../content.svelte";
+  import { entriesOf, entryTitleId } from "../content.svelte";
 
   let { sec, offset = 0 }: { sec: SectionState; offset?: number } = $props();
   const rows = $derived(entriesOf(sec));
@@ -19,14 +19,14 @@
         <div class="head">
           {#if !structured || row.title || row.org}
             <p class="line">
-              {#if row.title}<span class="title">{row.title}</span>{/if}
+              {#if row.title}<span class="title" {@attach blk(entryTitleId(sec.id, row.id), "Entry title")}>{row.title}</span>{/if}
               {#if row.title && row.org}<span class="sep" aria-hidden="true"></span>{/if}
               {#if row.org}
-                {#if row.href}<a class="org" href={row.href} target="_blank">{row.org}</a>{:else}<span class="org">{row.org}</span>{/if}
+                {#if row.href}<a class="org" {@attach blk(`entry:${sec.id}:${row.id}:link`, "Entry link")} href={row.href} target="_blank">{row.org}</a>{:else}<span class="org" {@attach blk(`entry:${sec.id}:${row.id}:org`, "Organization")}>{row.org}</span>{/if}
               {/if}
             </p>
           {/if}
-          {#if row.meta}<p class="meta">{row.meta}</p>{/if}
+          {#if row.meta}<p class="meta" {@attach blk(`entry:${sec.id}:${row.id}:date`, "Date")}>{row.meta}</p>{/if}
         </div>
       {/if}
       {#if row.bullets.length}
@@ -36,8 +36,8 @@
           {/each}
         </ul>
       {/if}
-      {#if row.text}<p class="desc">{row.text}</p>{/if}
-      {#if row.link}<a class="org" href={row.link.href} target="_blank" rel="noopener noreferrer">{row.link.text}</a>{/if}
+      {#if row.text}<p class="desc" {@attach blk(`entry:${sec.id}:${row.id}:text`, "Entry details")}>{row.text}</p>{/if}
+      {#if row.link}<a class="org" {@attach blk(`entry:${sec.id}:${row.id}:link`, "Entry link")} href={row.link.href} target="_blank" rel="noopener noreferrer">{row.link.text}</a>{/if}
     </div>
   {/each}
 </div>

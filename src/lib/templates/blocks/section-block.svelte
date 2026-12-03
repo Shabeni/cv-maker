@@ -44,8 +44,8 @@
   {@attach gapAnchor(`section:${sec.id}`, "section", sectionOffset)}
 >
   {#if showTitle}
-    <h2 class="sec-title" class:ruled={titleRule} class:numbered {@attach blk(`title:${sec.id}`, "Section title")}>
-      <span>{title}</span>
+    <h2 class="sec-title" class:ruled={titleRule} class:numbered>
+      <span {@attach blk(`title:${sec.id}`, "Section title")}>{title}</span>
       {#if numbered}<span class="no" aria-hidden="true">{String(number).padStart(2, "0")}</span>{/if}
     </h2>
   {/if}
@@ -64,6 +64,8 @@
     <PhotoBlock />
   {:else if type === "divider"}
     <DividerBlock />
+  {:else if resolved.comma}
+    <TextBlock text="" secId={sec.id} {items} />
   {:else}
     <!-- "text" or any unknown type: plain text, never a crash. -->
     <TextBlock text={textOf(sec, resolved.comma) || (items.map((i) => i.text).join(", "))} secId={sec.id} />

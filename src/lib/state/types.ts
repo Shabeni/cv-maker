@@ -1,8 +1,12 @@
-export interface WorkExp {
-  company: string | null;
-  title: string | null;
-  date: string | null;
-  desc: string | null;
+export interface CardIdentity {
+  id?: string;
+}
+
+export interface WorkExp extends CardIdentity {
+  company?: string | null;
+  title?: string | null;
+  date?: string | null;
+  desc?: string | null;
 }
 
 export interface Details {
@@ -17,21 +21,22 @@ export interface Details {
   role?: string | null;
 }
 
-export interface Education {
-  institution: string | null;
-  date: string | null;
-  qualification: string | null;
+export interface Education extends CardIdentity {
+  institution?: string | null;
+  date?: string | null;
+  qualification?: string | null;
+  gpa?: string | null;
 }
 
-export interface Project {
-  name: string | null;
-  desc: string | null;
-  link: string | null;
+export interface Project extends CardIdentity {
+  name?: string | null;
+  desc?: string | null;
+  link?: string | null;
 }
 
-export interface Skill {
-  name: string | null;
-  icon: string | null;
+export interface Skill extends CardIdentity {
+  name?: string | null;
+  icon?: string | null;
 }
 
 /** The six built-in contact fields, plus user-defined "custom" items. */

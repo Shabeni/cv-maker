@@ -129,6 +129,9 @@
 @font-face { font-family: "Geist Mono"; font-style: normal; font-weight: 100 900; font-display: swap; src: url("/fonts/GeistMono-Variable.ttf") format("truetype"); }
 @font-face { font-family: "Instrument Serif"; font-style: normal; font-weight: 400; font-display: swap; src: url("/fonts/InstrumentSerif-Regular.ttf") format("truetype"); }
 @font-face { font-family: "DM Sans"; font-style: normal; font-weight: 100 1000; font-display: swap; src: url("/fonts/DMSans-Variable.woff2") format("woff2"); }
+@font-face { font-family: "Mulish"; font-style: normal; font-weight: 200 900; font-display: swap; src: url("/fonts/Mulish-Variable.ttf") format("truetype"); }
+@font-face { font-family: "Mulish"; font-style: italic; font-weight: 200 900; font-display: swap; src: url("/fonts/Mulish-Italic-Variable.ttf") format("truetype"); }
+@font-face { font-family: "Syne"; font-style: normal; font-weight: 400 800; font-display: swap; src: url("/fonts/Syne-Variable.woff2") format("woff2"); }
 
 /* ── Tokens shared by both themes ────────────────────────── */
 :root {
@@ -918,6 +921,7 @@ input[type="checkbox"] { accent-color: var(--fg); cursor: pointer; }
     [data-block^="bullet:"],
     [data-block^="row:"],
     [data-block^="chip:"],
+    [data-print-keep],
     .tpl .en,
     li
   ) {
@@ -1052,6 +1056,7 @@ input[type="checkbox"] { accent-color: var(--fg); cursor: pointer; }
 .edit-box { position: absolute; box-sizing: border-box; pointer-events: none; outline: 1px solid rgba(0, 0, 0, 0.55); outline-offset: 0; }
 .edit-box.is-selected { outline: 2px solid #000; outline-offset: 1px; box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.55); }
 .edit-box.is-section { outline-style: dashed; outline-color: rgba(0, 0, 0, 0.3); }
+.edit-dot { position: absolute; z-index: 5; width: 7px; height: 7px; border-radius: 50%; background: #175cd3; border: 1px solid #fff; pointer-events: none; }
 .edit-bar { position: absolute; z-index: 6; display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 3px; pointer-events: auto; background: #0a0a0a; color: #fff; border: 1px solid #333; border-radius: var(--radius); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); font: 400 11px/16px var(--font-mono); white-space: nowrap; }
 .edit-bar .tb { display: inline-flex; align-items: center; justify-content: center; min-width: 26px; height: 26px; padding: 0 6px; background: transparent; color: #d4d4d4; border: 0; border-radius: 3px; font: inherit; cursor: pointer; }
 .edit-bar .tb:hover:not(:disabled) { background: #262626; color: #fff; }
@@ -1061,7 +1066,10 @@ input[type="checkbox"] { accent-color: var(--fg); cursor: pointer; }
 .edit-bar select { height: 26px; padding: 0 4px; background: #141414; color: #fff; border: 1px solid #333; border-radius: 3px; font: inherit; max-width: 130px; }
 .edit-bar input.tb-name { height: 26px; width: 150px; padding: 0 6px; background: #141414; color: #fff; border: 1px solid #fff; border-radius: 3px; font: inherit; outline: none; }
 .edit-bar .tb-tag { padding: 0 6px; color: #8a8a8a; }
-.edit-bar .tb-val { min-width: 2.5ch; text-align: center; font-variant-numeric: tabular-nums; }
+.edit-bar .tb-size { display: inline-flex; gap: 3px; align-items: baseline; color: #b9b9b9; }
+.edit-bar .tb-size input { appearance: textfield; width: 4ch; text-align: right; color: #fff; font-variant-numeric: tabular-nums; }
+.edit-bar .tb-size input::-webkit-inner-spin-button { appearance: none; }
+.edit-bar button:focus-visible, .edit-bar input:focus-visible { outline: 1px solid #ddd; outline-offset: 1px; }
 .gap-zone { position: absolute; z-index: 5; pointer-events: auto; cursor: ns-resize; touch-action: none; display: flex; align-items: center; justify-content: center; }
 .gap-zone::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 0; border-top: 1px dashed rgba(0, 0, 0, 0.6); opacity: 0; transition: opacity var(--t); }
 .gap-zone .gap-grip { position: relative; width: 28px; height: 8px; border-radius: 4px; background: #000; opacity: 0; transition: opacity var(--t); }

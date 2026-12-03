@@ -9,7 +9,7 @@
   import { measurePaper } from "./paper.svelte";
   import CustomizeDrawer from "./customize-drawer.svelte";
   import PreviewEditor from "./preview-editor.svelte";
-  import { layout, session, docStyle } from "$lib/state/layout.svelte";
+  import { layout, session, docStyle, loadBlockEdits, saveBlockEdits } from "$lib/state/layout.svelte";
   import { activeTemplate } from "$lib/templates/active.svelte";
 
   let { children } = $props();
@@ -18,6 +18,16 @@
   let isMobile = $state(false);
   let canvasEl = $state<HTMLElement | null>(null);
   let wrapEl = $state<HTMLElement | null>(null);
+  let editsLoaded = $state(false);
+
+  onMount(() => {
+    loadBlockEdits();
+    editsLoaded = true;
+  });
+
+  $effect(() => {
+    if (editsLoaded) saveBlockEdits();
+  });
 
   onMount(() => {
     const mq = window.matchMedia("(max-width: 767px)");
@@ -154,9 +164,9 @@
           {@render children?.()}
         </div>
       </div>
-      {#if !isMobile && mobileTab === "preview"}
-        <PreviewEditor canvas={canvasEl} wrap={wrapEl} scale={ui.viewScale / 100} />
-        <CanvasControls canvas={canvasEl} />
+      {#if mobileTab === "preview"}
+        <PreviewEditor canvas={canvasEl} wrap={wrapEl} scale={isMobile ? 0.45 : ui.viewScale / 100} />
+        {#if !isMobile}<CanvasControls canvas={canvasEl} />{/if}
       {/if}
     </div>
   </div>

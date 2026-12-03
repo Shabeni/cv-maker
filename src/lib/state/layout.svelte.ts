@@ -5,10 +5,11 @@
 import type { ContentType, DisplayChoice, SectionKey, Template } from "$lib/templates/types";
 import { sectionKey, defaultRegionFor } from "$lib/templates/registry";
 import { newPresetEntry, sectionPreset, type PresetEntry } from "./section-presets";
+import { alignBlock, clampPoints, colorCSS, fontVariant, normalizeColor, ptToPx, pxToPt, type BlockColor } from "$lib/ui/preview-format";
 
 /* ── Typography ─────────────────────────────────────────── */
 /** "template" = use whatever font the active template declares (Instrument Sans for the originals). */
-export type FontKey = "instrument-sans" | "dm-sans" | "instrument-serif" | "geist-mono";
+export type FontKey = "instrument-sans" | "dm-sans" | "instrument-serif" | "geist-mono" | "mulish";
 export type FontChoice = FontKey | "template";
 
 export const FONT_FAMILIES: Record<FontKey, { label: string; css: string }> = {
@@ -16,6 +17,7 @@ export const FONT_FAMILIES: Record<FontKey, { label: string; css: string }> = {
   "dm-sans": { label: "DM Sans", css: '"DM Sans", ui-sans-serif, system-ui, sans-serif' },
   "instrument-serif": { label: "Instrument Serif", css: '"Instrument Serif", Georgia, serif' },
   "geist-mono": { label: "Geist Mono", css: '"Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace' },
+  mulish: { label: "Mulish", css: '"Mulish", ui-sans-serif, system-ui, sans-serif' },
 };
 
 export type SizeKey = "small" | "medium" | "large";
@@ -62,6 +64,8 @@ export interface SectionState {
    * paragraph in items[0], so the original templates can still show it.
    */
   items: string[];
+  /** Stable identity for plain rows after a row is inserted or removed. */
+  itemIds?: string[];
   /** New structured presets only. Old presets retain their original contentType and items. */
   entries?: PresetEntry[];
   /** Omitted means on. Hiding dates never discards their values. */
@@ -126,6 +130,7 @@ export interface BlockStyle {
   bold?: boolean;
   italic?: boolean;
   align?: "left" | "center" | "right";
+  color?: BlockColor;
 }
 
 /* ── State ──────────────────────────────────────────────── */
@@ -268,6 +273,16 @@ export const resetSectionTitle = (id: string) => {
 };
 
 let uid = 0;
+let itemUid = 0;
+
+export function spliceSectionItems(section: SectionState, index: number, remove: number, ...items: string[]) {
+  section.itemIds ??= section.items.map((_, i) => String(i));
+  const ids = items.map((_, i) => i < remove && section.itemIds?.[index + i] !== undefined
+    ? section.itemIds[index + i]
+    : `${Date.now().toString(36)}-${itemUid++}`);
+  section.itemIds.splice(index, remove, ...ids);
+  section.items.splice(index, remove, ...items);
+}
 
 export interface NewSection {
   title: string;
@@ -341,22 +356,102 @@ export const renderTypeOf = (s: SectionState, t: Template): { type: ContentType;
 export const blk = (id: string, label = "Block") => (node: HTMLElement) => {
   node.dataset.block = id;
   node.dataset.blockLabel = label;
-  const s = layout.blocks[id];
-  if (s?.font) node.style.fontFamily = FONT_FAMILIES[s.font].css;
-  if (s?.size) node.style.fontSize = `${s.size}px`;
-  if (s?.bold !== undefined) node.style.fontWeight = s.bold ? "700" : "400";
-  if (s?.italic !== undefined) node.style.fontStyle = s.italic ? "italic" : "normal";
-  if (s?.align) node.style.textAlign = s.align;
+  // Group edits are defaults for their text blocks. The nearest field edit wins.
+  $effect(() => {
+    const own = layout.blocks[id];
+    node.toggleAttribute("data-block-edited", !!own && Object.keys(own).length > 0);
+    const parents: BlockStyle[] = [];
+    for (let p = node.parentElement; p && p.id !== "resume"; p = p.parentElement) {
+      if (p.dataset.block && layout.blocks[p.dataset.block]) parents.unshift(layout.blocks[p.dataset.block]);
+    }
+    if (!own && !parents.length) return;
+    const s = Object.assign({}, ...parents, own) as BlockStyle;
+    const previous = new Map<string, [string, string]>();
+    const set = (name: string, value: string) => {
+      if (!previous.has(name)) previous.set(name, [node.style.getPropertyValue(name), node.style.getPropertyPriority(name)]);
+      node.style.setProperty(name, value);
+    };
+    const cs = getComputedStyle(node);
+    const family = (s.font && FONT_FAMILIES[s.font]?.css) || cs.fontFamily;
+    const baseWeight = Number(cs.fontWeight);
+    const baseItalic = cs.fontStyle === "italic";
+    let weight = s.bold === undefined ? baseWeight : s.bold ? 700 : 400;
+    let italic = s.italic ?? baseItalic;
+    let variant: string | undefined;
+    if (s.bold !== undefined || s.italic !== undefined) {
+      variant = fontVariant(family, weight, italic);
+      if (!variant) {
+        // Keep unrenderable edits in the store for when that face is available again.
+        const weightOnly = fontVariant(family, weight, baseItalic);
+        const styleOnly = fontVariant(family, baseWeight, italic);
+        if (weightOnly) { italic = baseItalic; variant = weightOnly; }
+        else if (styleOnly) { weight = baseWeight; variant = styleOnly; }
+      }
+    }
+    if (s.font || variant) set("font-family", variant ?? family);
+    if (variant && s.bold !== undefined) set("font-weight", String(weight));
+    if (variant && s.italic !== undefined) set("font-style", italic ? "italic" : "normal");
+    if (typeof s.size === "number" && Number.isFinite(s.size)) {
+      set("font-size", `${clampPoints(pxToPt(s.size))}pt`);
+      if (parseFloat(cs.lineHeight) < ptToPx(clampPoints(pxToPt(s.size)))) set("line-height", "1.2");
+    }
+    if (s.align) alignBlock(node, s.align, set, cs);
+    const color = normalizeColor(s.color);
+    if (color) {
+      set("color", colorCSS(color));
+      if (Number(cs.opacity) < 1) set("opacity", "1");
+    }
+    return () => {
+      for (const [name, [value, priority]] of previous) {
+        if (value) node.style.setProperty(name, value, priority);
+        else node.style.removeProperty(name);
+      }
+    };
+  });
   return () => {
     delete node.dataset.block;
     delete node.dataset.blockLabel;
-    node.style.fontFamily = node.style.fontSize = node.style.fontWeight = "";
-    node.style.fontStyle = node.style.textAlign = "";
+    delete node.dataset.blockEdited;
   };
 };
 
-export const resetBlock = (id: string) => {
-  delete layout.blocks[id];
+export function updateBlock(id: string, patch: Partial<BlockStyle>) {
+  const next = { ...layout.blocks[id], ...patch };
+  for (const key of Object.keys(next) as (keyof BlockStyle)[]) {
+    if (next[key] === undefined) delete next[key];
+  }
+  if (Object.keys(next).length) layout.blocks[id] = next;
+  else delete layout.blocks[id];
+}
+
+export const resetBlock = (id: string) => { delete layout.blocks[id]; };
+export const resetBlocks = () => { layout.blocks = {}; };
+
+const BLOCK_STORAGE = "cv-maker:block-edits:v1";
+export const loadBlockEdits = () => {
+  try {
+    const saved: unknown = JSON.parse(localStorage.getItem(BLOCK_STORAGE) ?? "{}");
+    if (!saved || typeof saved !== "object" || Array.isArray(saved)) return;
+    const edits = Object.create(null) as Record<string, BlockStyle>;
+    for (const [id, raw] of Object.entries(saved)) {
+      if (!id || !raw || typeof raw !== "object" || Array.isArray(raw)) continue;
+      const { font, size, bold, italic, align, color } = raw as BlockStyle;
+      const next: BlockStyle = {};
+      if (font && Object.hasOwn(FONT_FAMILIES, font)) next.font = font;
+      if (typeof size === "number" && Number.isFinite(size)) next.size = ptToPx(clampPoints(pxToPt(size)));
+      if (typeof bold === "boolean") next.bold = bold;
+      if (typeof italic === "boolean") next.italic = italic;
+      if (align === "left" || align === "center" || align === "right") next.align = align;
+      const valid = normalizeColor(color);
+      if (valid) next.color = valid;
+      if (Object.keys(next).length) edits[id] = next;
+    }
+    layout.blocks = { ...edits };
+  } catch { /* Storage may be unavailable, or contain an older invalid value. */ }
+};
+export const saveBlockEdits = () => {
+  const serialized = JSON.stringify(layout.blocks);
+  try { localStorage.setItem(BLOCK_STORAGE, serialized); } catch { /* Keep session edits usable. */ }
 };
 
 /** Marks an element as a spacing-handle anchor and applies its gap override. */

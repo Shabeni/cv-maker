@@ -1,6 +1,6 @@
 <script lang="ts">
   import { blk } from "$lib/state/layout.svelte";
-  import type { ListItem } from "../content.svelte";
+  import { listItemLabel, type ListItem } from "../content.svelte";
 
   let { items, ordered = false, secId, columns = 1 }: { items: ListItem[]; ordered?: boolean; secId: string; columns?: number } = $props();
 </script>
@@ -12,8 +12,8 @@
   class:multi={columns > 1}
   style={columns > 1 ? `--li-cols:${columns}` : undefined}
 >
-  {#each items as item, j}
-    <li {@attach blk(`bullet:${secId}:0:${j}`, "List item")}>
+  {#each items as item (item.blockId)}
+    <li {@attach blk(item.blockId, listItemLabel(secId, "List item"))}>
       {#if item.href}<a href={item.href} target="_blank">{item.text}</a>{:else}{item.text}{/if}
     </li>
   {/each}
