@@ -1,6 +1,8 @@
-import { c as attr_class, i as attr_style, s as stringify, d as derived, F as FILENAME } from "./index.js";
+import { g as attr_class, i as attr_style, s as stringify, d as derived, F as FILENAME } from "./index.js";
 import { p as push_element, a as pop_element } from "./dev.js";
 import "clsx";
+import { s as sectionKey, b as resolveTemplate } from "./registry.js";
+import { p as page } from "./index2.js";
 const figIcons = {
   "pin": ["pin.svg", 7.96038, 9.8635],
   "doc-lines": ["doc-lines.svg", 11.1916, 9.49161],
@@ -163,6 +165,33 @@ const dummyState = {
     { name: "UnoCSS", icon: icons.unocss }
   ]
 };
+const CONTACT_META = {
+  email: { label: "Email address", type: "email", placeholder: "you@example.com", icon: "mail-lg" },
+  phone: { label: "Phone", type: "text", placeholder: "+1 555 000 0000", icon: "phone-lg" },
+  location: { label: "Location", type: "text", placeholder: "City, Country", icon: "pin-lg" },
+  website: { label: "Website", type: "url", placeholder: "https://yoursite.com", icon: "globe-lg" },
+  github: { label: "GitHub", type: "text", placeholder: "username", icon: "card-lg" },
+  linkedin: { label: "LinkedIn", type: "text", placeholder: "linkedin.com/in/username", icon: "link-lg" }
+};
+const CONTACT_KINDS = Object.keys(CONTACT_META);
+const defaultContact = () => CONTACT_KINDS.map((kind) => ({ id: kind, kind, hidden: false }));
+const isKind = (k) => k === "custom" || CONTACT_KINDS.includes(k);
+function normalizeContact(raw) {
+  if (!Array.isArray(raw)) return defaultContact();
+  const seen = /* @__PURE__ */ new Set();
+  const out = [];
+  for (const r of raw) {
+    if (!r || typeof r !== "object" || !isKind(r.kind)) continue;
+    const e = r;
+    const id = e.kind === "custom" ? typeof e.id === "string" && e.id ? e.id : "" : e.kind;
+    if (!id || seen.has(id)) continue;
+    seen.add(id);
+    out.push(
+      e.kind === "custom" ? { id, kind: "custom", hidden: !!e.hidden, label: String(e.label ?? ""), value: String(e.value ?? "") } : { id, kind: e.kind, hidden: !!e.hidden }
+    );
+  }
+  return out;
+}
 let data = {
   details: {
     name: null,
@@ -173,6 +202,7 @@ let data = {
     website: null,
     role: null
   },
+  contact: defaultContact(),
   workExp: [{}],
   education: [{}],
   projects: [{}],
@@ -193,6 +223,7 @@ const demoState = {
   },
   empty: () => {
     data.details = {};
+    data.contact = defaultContact();
     data.workExp = [];
     data.education = [];
     data.projects = [];
@@ -264,21 +295,33 @@ const SPACING_LIMITS = {
   title: [0, 32, 1],
   lineHeight: [1, 2, 0.05]
 };
-const BUILTIN = [
-  ["summary", "summary", "About"],
-  ["experience", "experience", "Work Experience"],
-  ["education", "education", "Education"],
-  ["skills", "skills", "Skills"],
-  ["projects", "projects", "Projects"]
+const DISPLAY_OPTIONS = [
+  { value: "chips", label: "Chips" },
+  { value: "bullets", label: "Bullets" },
+  { value: "numbered", label: "Numbered" },
+  { value: "comma", label: "Comma list" },
+  { value: "table", label: "Table" }
 ];
-const defaultSections = () => BUILTIN.map(([id, type, defaultTitle]) => ({
+const BUILTIN = [
+  ["summary", "summary", "About", "text"],
+  ["contact", "contact", "Contact", "bullets"],
+  ["experience", "experience", "Work Experience", "entry"],
+  ["education", "education", "Education", "entry"],
+  ["skills", "skills", "Skills", "chips"],
+  ["projects", "projects", "Projects", "entry"]
+];
+const defaultSections = () => BUILTIN.map(([id, type, defaultTitle, contentType]) => ({
   id,
   type,
   title: null,
   defaultTitle,
   hidden: false,
   pageBreak: false,
-  items: []
+  items: [],
+  contentType,
+  display: null,
+  region: null,
+  preset: null
 }));
 const TEMPLATE_TITLES = {
   default: {
@@ -304,7 +347,7 @@ const TEMPLATE_TITLES = {
   }
 };
 const layout = {
-  fontFamily: "instrument-sans",
+  fontFamily: "template",
   fontSize: "medium",
   spacing: { ...PRESETS.normal },
   basePreset: "normal",
@@ -314,6 +357,7 @@ const layout = {
   gaps: {}
 };
 const session = { drawer: false };
+const photo = { src: null };
 const sectionById = (id) => layout.sections.find((s) => s.id === id);
 const editorTitle = (s) => s.title ?? s.defaultTitle;
 const resumeTitle = (s, template = "default") => s.title ?? TEMPLATE_TITLES[template]?.[s.type] ?? s.defaultTitle;
@@ -327,7 +371,10 @@ const activePreset = () => {
 const docStyle = () => {
   const s = layout.spacing;
   return [
-    `--doc-font:${FONT_FAMILIES[layout.fontFamily].css}`,
+    // The original templates read --doc-font; config templates prefer --doc-font-user and fall
+    // back to the font the template itself declares.
+    `--doc-font:${FONT_FAMILIES["instrument-sans"].css}`,
+    ...[],
     `--fs:${SIZE_SCALE[layout.fontSize]}`,
     `--pad-t:${s.mt}mm`,
     `--pad-b:${s.mb}mm`,
@@ -351,22 +398,60 @@ const deleteSection = (id) => {
   const i = layout.sections.findIndex((s) => s.id === id && s.type === "list");
   if (i >= 0) layout.sections.splice(i, 1);
 };
+const setSectionRegion = (id, region) => {
+  const s = sectionById(id);
+  if (s) s.region = region;
+};
+const setSectionDisplay = (id, display) => {
+  const s = sectionById(id);
+  if (s) s.display = display;
+};
+const sectionsFor = (t) => layout.sections.filter((s) => s.type !== "contact" || t.features.contact);
+const keyOf = (s) => sectionKey(s);
+const DISPLAYABLE = ["chips", "bullets", "numbered", "table"];
+const isStructuredLanguages = (s) => s.preset === "languages" && !!s.entries;
+const isDisplayable = (s, t) => isStructuredLanguages(s) || t.kind === "config" && !!t.features.display && s.type !== "contact" && (s.type === "skills" || s.type === "list" && DISPLAYABLE.includes(s.contentType));
+const renderTypeOf = (s, t) => {
+  if (isStructuredLanguages(s)) return {
+    type: s.display === "bullets" ? "bullets" : "chips",
+    comma: false
+  };
+  if (isDisplayable(s, t)) {
+    const choice = s.display ?? (t.kind === "config" ? t.defaultDisplay?.[keyOf(s)] : void 0) ?? null;
+    if (choice === "comma") return { type: "text", comma: true };
+    if (choice) return { type: choice, comma: false };
+  }
+  return { type: s.contentType, comma: false };
+};
+const activeTemplate = () => resolveTemplate(page.url.searchParams.get("theme"));
 export {
+  CONTACT_META as C,
+  DISPLAY_OPTIONS as D,
   Fig_icon as F,
   PRESETS as P,
   SPACING_LIMITS as S,
-  sectionById as a,
-  deleteSection as b,
-  data as c,
+  activeTemplate as a,
+  data as b,
+  icons as c,
   demoState as d,
-  editorTitle as e,
-  FONT_FAMILIES as f,
-  activePreset as g,
-  canNudge as h,
-  docStyle as i,
-  icons as j,
+  renderTypeOf as e,
+  sectionsFor as f,
+  setSectionRegion as g,
+  setSectionDisplay as h,
+  isStructuredLanguages as i,
+  sectionById as j,
+  keyOf as k,
   layout as l,
+  editorTitle as m,
+  normalizeContact as n,
+  isDisplayable as o,
+  photo as p,
+  deleteSection as q,
   resumeTitle as r,
   session as s,
-  ui as u
+  FONT_FAMILIES as t,
+  ui as u,
+  activePreset as v,
+  canNudge as w,
+  docStyle as x
 };

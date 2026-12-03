@@ -132,15 +132,6 @@ const ELEMENT_PRESERVE_ATTRIBUTE_CASE = 1 << 1;
 const ELEMENT_IS_INPUT = 1 << 2;
 const UNINITIALIZED = /* @__PURE__ */ Symbol("uninitialized");
 const FILENAME = /* @__PURE__ */ Symbol("filename");
-var bold$1 = "font-weight: bold";
-var normal$1 = "font-weight: normal";
-function dynamic_void_element_content(tag) {
-  {
-    console.warn(`%c[svelte] dynamic_void_element_content
-%c\`<svelte:element this="${tag}">\` is a void element — it cannot have content
-https://svelte.dev/e/dynamic_void_element_content`, bold$1, normal$1);
-  }
-}
 function get_parent_context(context2) {
   let parent = context2.p;
   while (parent !== null && parent.c === null) {
@@ -391,26 +382,6 @@ function to_style(value, styles) {
 const BLOCK_OPEN = `<!--${HYDRATION_START}-->`;
 const BLOCK_CLOSE = `<!--${HYDRATION_END}-->`;
 const EMPTY_COMMENT = `<!---->`;
-function validate_void_dynamic_element(tag_fn) {
-  const tag = tag_fn();
-  if (tag && is_void(tag)) {
-    dynamic_void_element_content(tag);
-  }
-}
-function validate_dynamic_element_tag(tag_fn) {
-  const tag = tag_fn();
-  const is_string = typeof tag === "string";
-  if (tag && !is_string) {
-    svelte_element_invalid_this_value();
-  }
-}
-function prevent_snippet_stringification(fn) {
-  fn.toString = () => {
-    snippet_without_render_tag();
-    return "";
-  };
-  return fn;
-}
 function async_local_storage_unavailable() {
   const error = new Error(`async_local_storage_unavailable
 The node API \`AsyncLocalStorage\` is not available, but is required to use async server rendering.
@@ -1375,7 +1346,7 @@ class SSRState {
 const INVALID_ATTR_NAME_CHAR_REGEX = /[\s'">/=\u{FDD0}-\u{FDEF}\u{FFFE}\u{FFFF}\u{1FFFE}\u{1FFFF}\u{2FFFE}\u{2FFFF}\u{3FFFE}\u{3FFFF}\u{4FFFE}\u{4FFFF}\u{5FFFE}\u{5FFFF}\u{6FFFE}\u{6FFFF}\u{7FFFE}\u{7FFFF}\u{8FFFE}\u{8FFFF}\u{9FFFE}\u{9FFFF}\u{AFFFE}\u{AFFFF}\u{BFFFE}\u{BFFFF}\u{CFFFE}\u{CFFFF}\u{DFFFE}\u{DFFFF}\u{EFFFE}\u{EFFFF}\u{FFFFE}\u{FFFFF}\u{10FFFE}\u{10FFFF}]/u;
 function element(renderer, tag, attributes_fn = noop, children_fn = noop) {
   renderer.push("<!---->");
-  {
+  if (tag) {
     if (!REGEX_VALID_TAG_NAME.test(tag)) {
       dynamic_element_invalid_tag(tag);
     }
@@ -1497,81 +1468,81 @@ function derived(fn) {
   };
 }
 export {
-  includes as $,
-  DESTROYING as A,
+  REACTION_IS_UPDATING as $,
+  is_array as A,
   BOUNDARY_EFFECT as B,
   COMMENT_NODE as C,
   DESTROYED as D,
   EFFECT as E,
   FILENAME as F,
-  CONNECTED as G,
+  DESTROYING as G,
   HYDRATION_ERROR as H,
-  CLEAN as I,
-  EFFECT_OFFSCREEN as J,
-  INERT as K,
-  BRANCH_EFFECT as L,
+  CONNECTED as I,
+  CLEAN as J,
+  EFFECT_OFFSCREEN as K,
+  INERT as L,
   MAYBE_DIRTY as M,
-  ROOT_EFFECT as N,
-  EAGER_EFFECT as O,
+  BRANCH_EFFECT as N,
+  ROOT_EFFECT as O,
   PROXY_PATH_SYMBOL as P,
-  DIRTY as Q,
+  EAGER_EFFECT as Q,
   REACTION_RAN as R,
   STATE_SYMBOL as S,
-  DERIVED as T,
+  DIRTY as T,
   UNINITIALIZED as U,
-  BLOCK_EFFECT as V,
-  ASSIGNED as W,
-  ERROR_VALUE as X,
-  ASYNC as Y,
-  deferred as Z,
-  REACTION_IS_UPDATING as _,
-  attr as a,
-  HAS_ABORT_CONTROLLER as a0,
-  MANAGED_EFFECT as a1,
-  index_of as a2,
-  STALE_REACTION as a3,
-  HEAD_EFFECT as a4,
-  EFFECT_PRESERVED as a5,
-  EFFECT_TRANSPARENT as a6,
-  PAUSED as a7,
-  RENDER_EFFECT as a8,
-  USER_EFFECT as a9,
-  array_from as aa,
-  is_passive_event as ab,
-  LEGACY_PROPS as ac,
-  render as ad,
-  setContext as ae,
-  hash as af,
-  validate_dynamic_element_tag as ag,
-  validate_void_dynamic_element as ah,
-  element as ai,
+  DERIVED as V,
+  BLOCK_EFFECT as W,
+  ASSIGNED as X,
+  ERROR_VALUE as Y,
+  ASYNC as Z,
+  deferred as _,
+  ensure_array_like as a,
+  includes as a0,
+  HAS_ABORT_CONTROLLER as a1,
+  MANAGED_EFFECT as a2,
+  index_of as a3,
+  STALE_REACTION as a4,
+  HEAD_EFFECT as a5,
+  EFFECT_PRESERVED as a6,
+  EFFECT_TRANSPARENT as a7,
+  PAUSED as a8,
+  RENDER_EFFECT as a9,
+  USER_EFFECT as aa,
+  array_from as ab,
+  is_passive_event as ac,
+  LEGACY_PROPS as ad,
+  snippet_without_render_tag as ae,
+  svelte_element_invalid_this_value as af,
+  is_void as ag,
+  render as ah,
+  setContext as ai,
   ssr_context as aj,
   set_ssr_context as ak,
   Renderer as al,
   invalid_snippet_arguments as am,
-  ensure_array_like as b,
-  attr_class as c,
+  attr as b,
+  hash as c,
   derived as d,
   escape_html as e,
-  clsx as f,
-  bind_props as g,
+  element as f,
+  attr_class as g,
   head as h,
   attr_style as i,
-  getContext as j,
-  HYDRATION_END as k,
-  HYDRATION_START as l,
-  HYDRATION_START_ELSE as m,
+  clsx as j,
+  bind_props as k,
+  getContext as l,
+  HYDRATION_END as m,
   noop as n,
-  HYDRATION_START_FAILED as o,
-  prevent_snippet_stringification as p,
-  invariant_violation as q,
+  HYDRATION_START as o,
+  HYDRATION_START_ELSE as p,
+  HYDRATION_START_FAILED as q,
   run_all as r,
   stringify as s,
-  define_property as t,
-  COMPONENT_SYMBOL as u,
-  object_prototype as v,
-  array_prototype as w,
-  get_descriptor as x,
-  get_prototype_of as y,
-  is_array as z
+  invariant_violation as t,
+  define_property as u,
+  COMPONENT_SYMBOL as v,
+  object_prototype as w,
+  array_prototype as x,
+  get_descriptor as y,
+  get_prototype_of as z
 };

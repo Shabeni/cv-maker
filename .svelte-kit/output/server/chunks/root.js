@@ -1,4 +1,4 @@
-import { r as run_all, H as HYDRATION_ERROR, C as COMMENT_NODE, k as HYDRATION_END, l as HYDRATION_START, m as HYDRATION_START_ELSE, o as HYDRATION_START_FAILED, q as invariant_violation, t as define_property, S as STATE_SYMBOL, u as COMPONENT_SYMBOL, v as object_prototype, w as array_prototype, U as UNINITIALIZED, x as get_descriptor, P as PROXY_PATH_SYMBOL, y as get_prototype_of, z as is_array, R as REACTION_RAN, E as EFFECT, D as DESTROYED, B as BOUNDARY_EFFECT, A as DESTROYING, F as FILENAME, G as CONNECTED, I as CLEAN, M as MAYBE_DIRTY, J as EFFECT_OFFSCREEN, K as INERT, L as BRANCH_EFFECT, N as ROOT_EFFECT, O as EAGER_EFFECT, Q as DIRTY, T as DERIVED, V as BLOCK_EFFECT, W as ASSIGNED, X as ERROR_VALUE, Y as ASYNC, Z as deferred, _ as REACTION_IS_UPDATING, $ as includes, a0 as HAS_ABORT_CONTROLLER, n as noop, a1 as MANAGED_EFFECT, a2 as index_of, a3 as STALE_REACTION, a4 as HEAD_EFFECT, a5 as EFFECT_PRESERVED, a6 as EFFECT_TRANSPARENT, a7 as PAUSED, a8 as RENDER_EFFECT, a9 as USER_EFFECT, aa as array_from, ab as is_passive_event, ac as LEGACY_PROPS, ad as render, ae as setContext, p as prevent_snippet_stringification, d as derived } from "./index.js";
+import { r as run_all, H as HYDRATION_ERROR, C as COMMENT_NODE, m as HYDRATION_END, o as HYDRATION_START, p as HYDRATION_START_ELSE, q as HYDRATION_START_FAILED, t as invariant_violation, u as define_property, S as STATE_SYMBOL, v as COMPONENT_SYMBOL, w as object_prototype, x as array_prototype, U as UNINITIALIZED, y as get_descriptor, P as PROXY_PATH_SYMBOL, z as get_prototype_of, A as is_array, R as REACTION_RAN, E as EFFECT, D as DESTROYED, B as BOUNDARY_EFFECT, G as DESTROYING, F as FILENAME, I as CONNECTED, J as CLEAN, M as MAYBE_DIRTY, K as EFFECT_OFFSCREEN, L as INERT, N as BRANCH_EFFECT, O as ROOT_EFFECT, Q as EAGER_EFFECT, T as DIRTY, V as DERIVED, W as BLOCK_EFFECT, X as ASSIGNED, Y as ERROR_VALUE, Z as ASYNC, _ as deferred, $ as REACTION_IS_UPDATING, a0 as includes, a1 as HAS_ABORT_CONTROLLER, n as noop, a2 as MANAGED_EFFECT, a3 as index_of, a4 as STALE_REACTION, a5 as HEAD_EFFECT, a6 as EFFECT_PRESERVED, a7 as EFFECT_TRANSPARENT, a8 as PAUSED, a9 as RENDER_EFFECT, aa as USER_EFFECT, ab as array_from, ac as is_passive_event, ad as LEGACY_PROPS, ae as snippet_without_render_tag, af as svelte_element_invalid_this_value, ag as is_void, ah as render, ai as setContext, d as derived } from "./index.js";
 const DEV = true;
 function equals(value) {
   return value === this.v;
@@ -72,20 +72,20 @@ https://svelte.dev/e/svelte_boundary_reset_onerror`);
     throw error;
   }
 }
-var bold = "font-weight: bold";
-var normal = "font-weight: normal";
+var bold$1 = "font-weight: bold";
+var normal$1 = "font-weight: normal";
 function await_reactivity_loss(name) {
   {
     console.warn(`%c[svelte] await_reactivity_loss
 %cDetected reactivity loss when reading \`${name}\`. This happens when state is read in an async function after an earlier \`await\`
-https://svelte.dev/e/await_reactivity_loss`, bold, normal);
+https://svelte.dev/e/await_reactivity_loss`, bold$1, normal$1);
   }
 }
 function derived_inert() {
   {
     console.warn(`%c[svelte] derived_inert
 %cReading a derived belonging to a now-destroyed effect may result in stale values
-https://svelte.dev/e/derived_inert`, bold, normal);
+https://svelte.dev/e/derived_inert`, bold$1, normal$1);
   }
 }
 function hydration_mismatch(location) {
@@ -94,8 +94,8 @@ function hydration_mismatch(location) {
       `%c[svelte] hydration_mismatch
 %c${"Hydration failed because the initial UI does not match what was rendered on the server"}
 https://svelte.dev/e/hydration_mismatch`,
-      bold,
-      normal
+      bold$1,
+      normal$1
     );
   }
 }
@@ -103,19 +103,28 @@ function lifecycle_double_unmount() {
   {
     console.warn(`%c[svelte] lifecycle_double_unmount
 %cTried to unmount a component that was not mounted
-https://svelte.dev/e/lifecycle_double_unmount`, bold, normal);
+https://svelte.dev/e/lifecycle_double_unmount`, bold$1, normal$1);
   }
 }
 function svelte_boundary_reset_noop() {
   {
     console.warn(`%c[svelte] svelte_boundary_reset_noop
 %cA \`<svelte:boundary>\` \`reset\` function only resets the boundary the first time it is called
-https://svelte.dev/e/svelte_boundary_reset_noop`, bold, normal);
+https://svelte.dev/e/svelte_boundary_reset_noop`, bold$1, normal$1);
   }
 }
 let async_mode_flag = false;
 let tracing_mode_flag = false;
 let custom_renderers_flag = false;
+var bold = "font-weight: bold";
+var normal = "font-weight: normal";
+function dynamic_void_element_content(tag2) {
+  {
+    console.warn(`%c[svelte] dynamic_void_element_content
+%c\`<svelte:element this="${tag2}">\` is a void element — it cannot have content
+https://svelte.dev/e/dynamic_void_element_content`, bold, normal);
+  }
+}
 let micro_tasks = [];
 function run_micro_tasks() {
   var tasks = micro_tasks;
@@ -4160,6 +4169,26 @@ class Svelte4Component {
     this.#instance.$destroy();
   }
 }
+function validate_void_dynamic_element(tag_fn) {
+  const tag2 = tag_fn();
+  if (tag2 && is_void(tag2)) {
+    dynamic_void_element_content(tag2);
+  }
+}
+function validate_dynamic_element_tag(tag_fn) {
+  const tag2 = tag_fn();
+  const is_string = typeof tag2 === "string";
+  if (tag2 && !is_string) {
+    svelte_element_invalid_this_value();
+  }
+}
+function prevent_snippet_stringification(fn) {
+  fn.toString = () => {
+    snippet_without_render_tag();
+    return "";
+  };
+  return fn;
+}
 function asClassComponent(component) {
   const component_constructor = asClassComponent$1(component);
   const _render = (props, { context, csp, transformError } = {}) => {
@@ -4277,6 +4306,9 @@ Root.render = function() {
 const root = asClassComponent(Root);
 export {
   DEV as D,
+  validate_void_dynamic_element as a,
+  prevent_snippet_stringification as p,
   root as r,
-  safe_not_equal as s
+  safe_not_equal as s,
+  validate_dynamic_element_tag as v
 };
