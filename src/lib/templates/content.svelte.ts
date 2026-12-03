@@ -1,6 +1,7 @@
 // Turns the app's existing data (details, work, education, skills, section items) into plain
 // content the type components can draw. Reads the same stores the editor writes to.
 import { data } from "$lib/state/index.svelte";
+import { visibleContact } from "$lib/state/contact.svelte";
 import { formatUrl, textAreaFormat } from "$lib/utils";
 import { photo, type SectionState } from "$lib/state/layout.svelte";
 import type { ContentType } from "./types";
@@ -12,17 +13,23 @@ export interface ListItem {
 
 const url = (u: string) => (/^https?:\/\//i.test(u) ? u : `https://${u}`);
 
-/** Contact lines, in the order the Figma design shows them. */
+/** Contact lines in the saved order; hidden, deleted and empty items never appear. */
 export function contactItems(): ListItem[] {
-  const d = data.details;
-  const out: ListItem[] = [];
-  if (d.website) out.push({ text: formatUrl(d.website), href: url(d.website) });
-  if (d.email) out.push({ text: d.email, href: `mailto:${d.email}` });
-  if (d.phone) out.push({ text: d.phone, href: `tel:${d.phone.replace(/\s+/g, "")}` });
-  if (d.location) out.push({ text: d.location });
-  if (d.github) out.push({ text: `@${d.github}`, href: `https://github.com/${d.github}` });
-  if (d.linkedin) out.push({ text: formatUrl(d.linkedin), href: url(d.linkedin) });
-  return out;
+  return visibleContact().map((c): ListItem => {
+    const v = c.value;
+    switch (c.kind) {
+      case "website": return { text: formatUrl(v), href: url(v) };
+      case "email": return { text: v, href: `mailto:${v}` };
+      case "phone": return { text: v, href: `tel:${v.replace(/\s+/g, "")}` };
+      case "github": return { text: `@${v}`, href: `https://github.com/${v}` };
+      case "linkedin": return { text: formatUrl(v), href: url(v) };
+      case "custom": {
+        const text = c.label ? `${c.label}: ${v}` : v;
+        return /^https?:\/\//i.test(v) ? { text, href: v } : { text };
+      }
+      default: return { text: v };
+    }
+  });
 }
 
 /** Item rows for chips / bullets / numbered / table, whatever the section's source is. */
