@@ -11,6 +11,41 @@
    One face per Figma text style, declared under the exact
    cssFamily names from the design. */
 @font-face {
+  font-family: "Arima Madurai:Bold";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/ArimaMadurai-Bold.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Mulish:Regular";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/Mulish-Variable.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Mulish:SemiBold";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("/fonts/Mulish-Variable.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Mulish:Bold";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/Mulish-Variable.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Mulish:Italic";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/Mulish-Italic-Variable.ttf") format("truetype");
+}
+@font-face {
   font-family: "Geist Mono:Regular";
   font-style: normal;
   font-weight: 400;
@@ -812,6 +847,11 @@ input[type="checkbox"] { accent-color: var(--fg); cursor: pointer; }
     min-height: calc(297mm - var(--pad-t, 12mm) - var(--pad-b, 12mm) - 1mm);
   }
 
+  /* Config templates: the root fills the page area, and bleed templates print edge to edge. */
+  #resume > .tpl { min-height: var(--page-h, 0); }
+  #resume > .tpl.bleed { margin: 0 !important; }
+  #resume > .tpl:not(.bleed) { margin: 0 !important; }
+
   /* Keep mask icons, dots, and borders visible even if background graphics are disabled */
   #resume,
   #resume * {
@@ -840,6 +880,9 @@ input[type="checkbox"] { accent-color: var(--fg); cursor: pointer; }
     [data-block^="project:"],
     [data-block^="skill:"],
     [data-block^="bullet:"],
+    [data-block^="row:"],
+    [data-block^="chip:"],
+    .tpl .en,
     li
   ) {
     break-inside: avoid;
@@ -1003,3 +1046,9 @@ input[type="checkbox"] { accent-color: var(--fg); cursor: pointer; }
 .ed-section-head { border-radius: 3px 3px 0 0; }
 .ed-section-head:last-child { border-radius: 3px; border-bottom-color: transparent; }
 .ed-section-body { border-radius: 0 0 3px 3px; }
+
+/* Section card options (Region / Display as) */
+.ed-options { display: flex; flex-wrap: wrap; gap: 8px 12px; margin-bottom: 12px; }
+.ed-option { display: flex; flex-direction: column; gap: 4px; flex: 1 1 140px; min-width: 0; }
+.ed-option > span { font: 400 11px/16px var(--font-mono); color: var(--muted-fg); }
+.edit-box.is-drop { outline: 2px dashed #000; outline-offset: -2px; background: rgba(0, 0, 0, 0.05); pointer-events: none; }

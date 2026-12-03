@@ -1,6 +1,8 @@
 <script lang="ts">
   import { page } from "$app/state";
-  import { layout } from "$lib/state/layout.svelte";
+  import { layout, sectionsFor } from "$lib/state/layout.svelte";
+  import { activeTemplate } from "$lib/templates/active.svelte";
+  import ContactCard from "./contact.svelte";
   import Details from "./details.svelte";
   import About from "./about.svelte";
   import WorkExp from "./workexp.svelte";
@@ -10,6 +12,7 @@
   import ListSection from "./list-section.svelte";
   import AddSection from "./add-section.svelte";
 
+  const tpl = $derived(activeTemplate());
   const isTile = $derived(page.url.searchParams.get("theme") === "tile");
 </script>
 
@@ -22,8 +25,10 @@
     </p>
   {/if}
 
-  {#each layout.sections as sec (sec.id)}
-    {#if sec.type === "summary"}
+  {#each sectionsFor(tpl) as sec (sec.id)}
+    {#if sec.type === "contact"}
+      <ContactCard sectionId={sec.id} />
+    {:else if sec.type === "summary"}
       <About />
     {:else if sec.type === "experience"}
       <WorkExp />

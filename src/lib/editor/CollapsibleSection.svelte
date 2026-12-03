@@ -4,8 +4,12 @@
   import type { FigIconName } from "$lib/ui/figicons";
   import {
     layout, session, sectionById, editorTitle, renameSection, resetSectionTitle,
-    toggleHidden, deleteSection, moveSection, nudgeSection,
+    toggleHidden, deleteSection, moveSection, nudgeSection, setSectionRegion, setSectionDisplay,
+    isDisplayable, DISPLAY_OPTIONS, renderTypeOf,
   } from "$lib/state/layout.svelte";
+  import { activeTemplate } from "$lib/templates/active.svelte";
+  import { acceptingRegions, resolveRegion } from "$lib/templates/registry";
+  import type { DisplayChoice } from "$lib/templates/types";
   import ConfirmDialog from "./confirm-dialog.svelte";
 
   interface Props {
@@ -32,6 +36,17 @@
   const canReset = $derived(!!sec && shownTitle !== sec.defaultTitle);
   const isList = $derived(sec?.type === "list");
   const index = $derived(sec ? layout.sections.findIndex((s) => s.id === sec.id) : -1);
+
+  /* ── Template-aware options: only what the active template supports is offered ── */
+  const tpl = $derived(activeTemplate());
+  const regions = $derived(acceptingRegions(tpl));
+  const showRegion = $derived(!!sec && regions.length > 1);
+  const showDisplay = $derived(!!sec && isDisplayable(sec, tpl));
+  const regionValue = $derived(sec ? resolveRegion(sec, tpl) : "");
+  const displayValue = $derived(sec ? renderTypeOf(sec, tpl) : null);
+  const displayCurrent = $derived(
+    !displayValue ? "" : displayValue.comma ? "comma" : displayValue.type,
+  );
 
   const countLabel = $derived(
     typeof count !== "number"
@@ -269,6 +284,34 @@
 
   {#if open}
     <div class="ed-section-body">
+      {#if sec && (showRegion || showDisplay)}
+        <div class="ed-options">
+          {#if showRegion}
+            <label class="ed-option">
+              <span>Region</span>
+              <select
+                class="input"
+                value={regionValue}
+                onchange={(e) => setSectionRegion(sec.id, e.currentTarget.value)}
+              >
+                {#each regions as r}<option value={r.id}>{r.label}</option>{/each}
+              </select>
+            </label>
+          {/if}
+          {#if showDisplay}
+            <label class="ed-option">
+              <span>Display as</span>
+              <select
+                class="input"
+                value={displayCurrent}
+                onchange={(e) => setSectionDisplay(sec.id, e.currentTarget.value as DisplayChoice)}
+              >
+                {#each DISPLAY_OPTIONS as o}<option value={o.value}>{o.label}</option>{/each}
+              </select>
+            </label>
+          {/if}
+        </div>
+      {/if}
       {@render children()}
     </div>
   {/if}

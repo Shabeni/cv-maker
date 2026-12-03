@@ -6,6 +6,8 @@
   import FigIcon from "./fig-icon.svelte";
   import { demoState, ui } from "$lib/state/index.svelte";
   import { session } from "$lib/state/layout.svelte";
+  import { activeTemplate } from "$lib/templates/active.svelte";
+  import { TEMPLATES } from "$lib/templates/registry";
 
   let theme = $state("light");
 
@@ -39,7 +41,7 @@
   };
 
   const isHome = $derived(page.url.pathname === "/");
-  const currentTemplate = $derived(page.url.searchParams.get("theme") || "default");
+  const currentTemplate = $derived(activeTemplate().id);
 </script>
 
 <nav class="topbar" aria-label="Main">
@@ -54,9 +56,9 @@
       <label class="chip select-chip">
         <span class="sr-only">Select resume template</span>
         <select value={currentTemplate} onchange={handleTemplateChange}>
-          <option value="default">Default</option>
-          <option value="minimal">Minimal</option>
-          <option value="tile">Tile</option>
+          {#each TEMPLATES as t (t.id)}
+            <option value={t.id}>{t.name}</option>
+          {/each}
         </select>
         <FigIcon name="caret-down" class="select-caret" />
       </label>
