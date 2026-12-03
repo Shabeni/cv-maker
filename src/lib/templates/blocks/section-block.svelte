@@ -18,8 +18,10 @@
     region: RegionConfig;
     sectionOffset: number;
     entryOffset: number;
+    /** 1-based position among the visible sections (only used when the title style is numbered). */
+    number?: number;
   }
-  let { sec, tpl, region, sectionOffset, entryOffset }: Props = $props();
+  let { sec, tpl, region, sectionOffset, entryOffset, number }: Props = $props();
 
   // The component is chosen from the explicit type, never from what the content looks like.
   const resolved = $derived(renderTypeOf(sec, tpl));
@@ -27,6 +29,9 @@
   const title = $derived(resumeTitle(sec, tpl.id));
   const showTitle = $derived(!tpl.hideTitleFor?.includes(keyOf(sec)) && type !== "divider");
   const items = $derived(itemsOf(sec));
+  const titleRule = $derived(!!tpl.styles.sectionTitle.rule);
+  const numbered = $derived(!!tpl.styles.sectionTitle.numbered && number !== undefined);
+  const columns = $derived(tpl.styles.kinds?.[keyOf(sec)]?.columns ?? 1);
   const entryKind = $derived(sec.type === "experience" || sec.type === "education" || sec.type === "projects" ? sec.type : null);
 </script>
 
@@ -40,15 +45,18 @@
   {@attach gapAnchor(`section:${sec.id}`, "section", sectionOffset)}
 >
   {#if showTitle}
-    <h2 class="sec-title" {@attach blk(`title:${sec.id}`, "Section title")}>{title}</h2>
+    <h2 class="sec-title" class:ruled={titleRule} class:numbered {@attach blk(`title:${sec.id}`, "Section title")}>
+      <span>{title}</span>
+      {#if numbered}<span class="no" aria-hidden="true">{String(number).padStart(2, "0")}</span>{/if}
+    </h2>
   {/if}
 
   {#if type === "entry" && entryKind}
     <EntryBlock kind={entryKind} secId={sec.id} offset={entryOffset} />
   {:else if type === "bullets"}
-    <ListBlock {items} secId={sec.id} />
+    <ListBlock {items} secId={sec.id} {columns} />
   {:else if type === "numbered"}
-    <ListBlock {items} ordered secId={sec.id} />
+    <ListBlock {items} ordered secId={sec.id} {columns} />
   {:else if type === "chips"}
     <ChipsBlock {items} secId={sec.id} />
   {:else if type === "table"}
@@ -74,5 +82,10 @@
     color: var(--st-color);
     text-transform: var(--st-tf);
     letter-spacing: var(--st-tracking);
+  }
+  .sec-title.numbered { display: flex; justify-content: space-between; align-items: baseline; }
+  .sec-title.ruled {
+    padding-bottom: var(--st-rule-gap);
+    border-bottom: var(--st-rule-w) solid var(--st-rule-color);
   }
 </style>
