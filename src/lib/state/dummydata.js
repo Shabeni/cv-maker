@@ -2,12 +2,12 @@ import icons from "../icons";
 
 export default {
   details: {
-    name: "Abdelhak Shabeni",
+    name: "Leo Shabeni",
     about:
       "Self-taught Front-End Web Developer passionate about creating performant websites.",
     email: "chabeni@outlook.com",
-    phone: "+216 9701611257",
-    location: "Tunis, Tunisia",
+    phone: "+1 9701611257",
+    location: "Manila, PH",
     role: 'Fullstack Developer',
 
 
@@ -17,7 +17,7 @@ export default {
 
   workExp: [
     {
-      company: "Jamesmccallumconsulting (Freelance)",
+      company: "Northstar Cloud Systems",
       title: "React Developer",
       date: "2022 Oct - 2023 Jan",
       desc: [
@@ -26,7 +26,7 @@ export default {
       ].join("\n"),
     },
     {
-      company: "Ideanomic",
+      company: "Verve Digital Labs",
       title: "Frontend Developer",
       date: "2023 April - 2025 May",
       desc: [
@@ -39,14 +39,14 @@ export default {
 
   education: [
     {
-      institution: "tunis College",
+      institution: "Polytech Institute",
       date: "2019 – 2022",
       qualification: "",
     },
     {
       institution: "",
       date: "2017 – 2019",
-      qualification: "Intermediate education",
+      qualification: "Mathematics & Computing",
     },
   ],
 
