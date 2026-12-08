@@ -10,7 +10,7 @@
   import CustomizeDrawer from "./customize-drawer.svelte";
   import PreviewEditor from "./preview-editor.svelte";
   import { layout, session, docStyle, loadBlockEdits, saveBlockEdits } from "$lib/state/layout.svelte";
-  import { activeTemplate } from "$lib/templates/active.svelte";
+  import { printPage } from "./print-resume.svelte";
 
   let { children } = $props();
 
@@ -18,6 +18,9 @@
   let isMobile = $state(false);
   let canvasEl = $state<HTMLElement | null>(null);
   let wrapEl = $state<HTMLElement | null>(null);
+  let canvasWidth = $state(0);
+  const fitScale = $derived(canvasWidth ? Math.min(1, Math.max(1, canvasWidth - 24) / (210 * 96 / 25.4)) : 0.45);
+  const mobileScale = $derived(ui.mobileActualSize ? 1 : fitScale);
   let editsLoaded = $state(false);
 
   onMount(() => {
@@ -34,7 +37,7 @@
     const update = () => {
       isMobile = mq.matches;
       if (isMobile) {
-        document.body.style.overflow = "auto";
+        document.body.style.overflow = "";
       } else {
         document.body.style.overflow = ui.mode === "split" ? "hidden" : "visible";
       }
@@ -46,23 +49,22 @@
 
   const effectiveMode = $derived(isMobile ? "tab" : ui.mode);
 
-  // Sync @page margins with Customize spacing so every printed page has identical margins.
   $effect(() => {
-    const { mt, mr, mb, ml } = layout.spacing;
-    const tpl = activeTemplate();
-    // Config templates own their page margins (pt); Customize's margins still add to them.
-    // Full-bleed templates print edge to edge and carry the margin as region padding instead.
-    const PT_MM = 25.4 / 72;
-    const m = (side: number, i: number) =>
-      tpl.kind === "config" ? (tpl.bleed ? 0 : +(tpl.margin[i] * PT_MM + (side - 12)).toFixed(2)) : side;
-    let styleEl = document.getElementById("cv-print-page") as HTMLStyleElement | null;
-    if (!styleEl) {
-      styleEl = document.createElement("style");
-      styleEl.id = "cv-print-page";
-      document.head.appendChild(styleEl);
-    }
-    styleEl.textContent = `@media print { @page { size: A4 portrait; margin: ${m(mt, 0)}mm ${m(mr, 1)}mm ${m(mb, 2)}mm ${m(ml, 3)}mm; } }`;
+    if (!isMobile || !canvasEl || mobileTab !== "preview") return;
+    const canvas = canvasEl;
+    const measure = () => { canvasWidth = canvas.clientWidth; };
+    // Scaling the paper changes the canvas height. Apply width changes outside observer delivery.
+    let frame = 0;
+    const observer = new ResizeObserver(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(measure);
+    });
+    observer.observe(canvas);
+    measure();
+    return () => { observer.disconnect(); cancelAnimationFrame(frame); };
   });
+
+  onMount(printPage);
 </script>
 
 {#snippet tabs(compact: boolean)}
@@ -75,7 +77,15 @@
       class="seg-btn"
       class:tab-fill={compact}
       aria-pressed={mobileTab === tab.id}
-      onclick={() => (mobileTab = tab.id)}
+      onclick={() => {
+        if (mobileTab === tab.id) return;
+        if (isMobile) {
+          (document.activeElement as HTMLElement | null)?.blur();
+          window.scrollTo(0, 0);
+          session.selected = null;
+        }
+        mobileTab = tab.id;
+      }}
     >
       {#if tab.id === "edit"}<i class="i-fa-regular:edit"></i>{:else}<i class="i-fluent:eye-28-regular"></i>{/if}
       {tab.label}
@@ -124,10 +134,12 @@
   <!-- ── Single-column / mobile view ──────────────────────── -->
   <div
     class="workspace-tab"
+    class:mobile-workspace={isMobile}
+    inert={isMobile && session.drawer}
     style="
       min-height: calc(100dvh - var(--topbar-h));
       background: var(--page-bg);
-      padding-bottom: {isMobile ? '72px' : '0'};
+      padding-bottom: {isMobile ? 'calc(72px + env(safe-area-inset-bottom))' : '0'};
     "
   >
     <!-- Desktop tabbed mode: top switcher -->
@@ -149,23 +161,25 @@
     <div
       class="canvas-wrap"
       class:tab-hidden={mobileTab !== "preview"}
+      class:mobile-paper={isMobile}
+      class:actual-size={isMobile && ui.mobileActualSize}
       class:drawer-open={session.drawer && !isMobile}
       bind:this={wrapEl}
       style="min-height: calc(100dvh - var(--topbar-h) - {isMobile ? '72px' : '64px'}); margin-top: {isMobile ? '0' : '16px'};"
     >
-      <div class="canvas scrollbar" style="padding: 16px 16px 96px;" bind:this={canvasEl}>
+      <div class="canvas scrollbar" style:padding={isMobile ? "12px 12px 16px" : "16px 16px 96px"} bind:this={canvasEl}>
         <div
           class="doc"
           id="resume"
           use:measurePaper
           data-avoid-split={layout.avoidSplit}
-          style="scale: {isMobile ? 0.45 : ui.viewScale / 100}; transform-origin: top center; {docStyle()}"
+          style="scale: {isMobile ? 1 : ui.viewScale / 100}; --mobile-paper-scale:{mobileScale}; transform-origin: top center; {docStyle()}"
         >
           {@render children?.()}
         </div>
       </div>
       {#if mobileTab === "preview"}
-        <PreviewEditor canvas={canvasEl} wrap={wrapEl} scale={isMobile ? 0.45 : ui.viewScale / 100} />
+        <PreviewEditor canvas={canvasEl} wrap={wrapEl} scale={isMobile ? mobileScale : ui.viewScale / 100} mobile={isMobile} />
         {#if !isMobile}<CanvasControls canvas={canvasEl} />{/if}
       {/if}
     </div>
@@ -174,17 +188,8 @@
   <!-- Mobile bottom segmented control -->
   {#if isMobile}
     <div
-      class="no-print"
-      style="
-        position: fixed;
-        bottom: 0;
-        left: 0;
-        right: 0;
-        z-index: 100;
-        padding: 8px;
-        background: var(--surface-1);
-        border-top: 1px solid var(--border);
-      "
+      class="mobile-tabs no-print"
+      inert={session.drawer}
     >
       <div class="seg" style="display: flex; width: 100%; box-sizing: border-box;" role="group" aria-label="View">
         {@render tabs(true)}
@@ -193,11 +198,21 @@
   {/if}
 {/if}
 
-{#if !isMobile}
-  <CustomizeDrawer />
-{/if}
+<CustomizeDrawer mobile={isMobile} />
 
 <style>
-  .tab-fill { flex: 1; justify-content: center; min-height: 36px; }
+  .tab-fill { flex: 1; justify-content: center; min-height: 44px; }
   .tab-hidden { display: none; }
+  .mobile-tabs {
+    position: fixed; bottom: 0; inset-inline: 0; z-index: 45;
+    padding: 8px max(8px, env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+    background: var(--surface-1); border-top: 1px solid var(--border);
+  }
+  @media screen {
+    .mobile-workspace { min-width: 0; }
+    .mobile-paper { height: auto; min-width: 0; }
+    .mobile-paper .canvas { height: auto; overflow-x: clip; overflow-y: visible; }
+    .mobile-paper.actual-size .canvas { overflow-x: auto; }
+    .mobile-paper .doc { zoom: var(--mobile-paper-scale); transition: none; }
+  }
 </style>

@@ -23,6 +23,7 @@ export let data: State = $state({
 export let ui = $state({
   mode: "split",
   viewScale: 70,
+  mobileActualSize: false,
 });
 
 export const cardId = (card: CardIdentity, index: number) => card.id ?? String(index);

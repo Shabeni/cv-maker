@@ -1,70 +1,8 @@
-import { g as attr_class, i as attr_style, s as stringify, d as derived, F as FILENAME } from "./index.js";
-import { p as push_element, a as pop_element } from "./dev.js";
 import "clsx";
 import { s as sectionKey, b as resolveTemplate } from "./registry.js";
 import { p as page } from "./index2.js";
-const figIcons = {
-  "pin": ["pin.svg", 7.96038, 9.8635],
-  "doc-lines": ["doc-lines.svg", 11.1916, 9.49161],
-  "cloud": ["cloud.svg", 11.375, 8.8437],
-  "sliders": ["sliders.svg", 10.1875, 10.1875],
-  "grip": ["grip.svg", 5.88714, 9.08714],
-  "id-card": ["id-card.svg", 9.85829, 9.85829],
-  "chevron-up": ["chevron-up.svg", 7.53843, 4.38843],
-  "chevron-down": ["chevron-down.svg", 7.53843, 4.38843],
-  "mail-lg": ["mail-lg.svg", 10.6166, 7.81662],
-  "phone-lg": ["phone-lg.svg", 9.22021, 9.20562],
-  "pin-lg": ["pin-lg.svg", 8.57272, 10.6222],
-  "globe-lg": ["globe-lg.svg", 10.6166, 10.6166],
-  "card-lg": ["card-lg.svg", 10.6166, 7.81662],
-  "link-lg": ["link-lg.svg", 10.6166, 5.0615],
-  "about": ["about.svg", 7.25829, 9.85829],
-  "code": ["code.svg", 8.55829, 8.55829],
-  "close": ["close.svg", 5.65382, 5.65382],
-  "plus-md": ["plus-md.svg", 6.87495, 6.87495],
-  "search": ["search.svg", 9.99516, 9.99516],
-  "briefcase": ["briefcase.svg", 9.85829, 8.93744],
-  "dots-v": ["dots-v.svg", 5.40829, 22.0083],
-  "bullet-handle": ["bullet-handle.svg", 9.85829, 13.8583],
-  "plus-sm": ["plus-sm.svg", 5.95829, 5.95829],
-  "plus-xs": ["plus-xs.svg", 6.41662, 6.41662],
-  "mortarboard": ["mortarboard.svg", 10.5749, 8.16243],
-  "folder": ["folder.svg", 9.85829, 7.25829],
-  "keyboard": ["keyboard.svg", 18.9014, 14.9014],
-  "phone": ["phone.svg", 8.56162, 8.54808],
-  "mail": ["mail.svg", 9.85829, 7.25829],
-  "card": ["card.svg", 9.85829, 7.25829],
-  "globe": ["globe.svg", 9.85829, 9.85829],
-  "arrow-up-right": ["arrow-up-right.svg", 6.82185, 6.82185],
-  "minus": ["minus.svg", 6.64996, 0.758312],
-  "fit-page": ["fit-page.svg", 9.85829, 7.25829],
-  "logo": ["logo.svg", 10.0499, 13.6499],
-  "caret-down": ["caret-down.svg", 7.06728, 4.11415],
-  "split": ["split.svg", 9.87495, 6.87495],
-  "tabbed": ["tabbed.svg", 11.375, 8.37495],
-  "zoom": ["zoom.svg", 9.99516, 9.99516],
-  "moon": ["moon.svg", 10.4948, 10.5012],
-  "ellipsis": ["ellipsis.svg", 8.62557, 1.73328],
-  "download": ["download.svg", 8.93328, 9.73328],
-  "user": ["user.svg", 8.93328, 8.67686]
-};
-Fig_icon[FILENAME] = "src/lib/ui/fig-icon.svelte";
-function Fig_icon($$renderer, $$props) {
-  $$renderer.component(
-    ($$renderer2) => {
-      let { name, scale = 1, class: className = "" } = $$props;
-      const icon = derived(() => figIcons[name]);
-      $$renderer2.push(`<span${attr_class(`fi ${stringify(className)}`)} aria-hidden="true"${attr_style(`--fi: url(/assets/${stringify(icon()[0])}); width: ${stringify(icon()[1] * scale)}px; height: ${stringify(icon()[2] * scale)}px;`)}>`);
-      push_element($$renderer2, "span", 17, 0);
-      $$renderer2.push(`</span>`);
-      pop_element();
-    },
-    Fig_icon
-  );
-}
-Fig_icon.render = function() {
-  throw new Error("Component.render(...) is no longer valid in Svelte 5. See https://svelte.dev/docs/svelte/v5-migration-guide#Components-are-no-longer-classes for more information");
-};
+import { c as attr_class, i as attr_style, s as stringify, d as derived, F as FILENAME } from "./index.js";
+import { p as push_element, a as pop_element } from "./dev.js";
 const icons = {
   html: '<svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 128 128"><path fill="#e44d26" d="M19.037 113.876L9.032 1.661h109.936l-10.016 112.198l-45.019 12.48z"/><path fill="#f16529" d="m64 116.8l36.378-10.086l8.559-95.878H64z"/><path fill="#ebebeb" d="M64 52.455H45.788L44.53 38.361H64V24.599H29.489l.33 3.692l3.382 37.927H64zm0 35.743l-.061.017l-15.327-4.14l-.979-10.975H33.816l1.928 21.609l28.193 7.826l.063-.017z"/><path fill="#fff" d="M63.952 52.455v13.763h16.947l-1.597 17.849l-15.35 4.143v14.319l28.215-7.82l.207-2.325l3.234-36.233l.335-3.696h-3.708zm0-27.856v13.762h33.244l.276-3.092l.628-6.978l.329-3.692z"/></svg>',
   css: '<svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 128 128"><path fill="#1572b6" d="M18.814 114.123L8.76 1.352h110.48l-10.064 112.754l-45.243 12.543z"/><path fill="#33a9dc" d="m64.001 117.062l36.559-10.136l8.601-96.354h-45.16z"/><path fill="#fff" d="M64.001 51.429h18.302l1.264-14.163H64.001V23.435h34.682l-.332 3.711l-3.4 38.114h-30.95z"/><path fill="#ebebeb" d="m64.083 87.349l-.061.018l-15.403-4.159l-.985-11.031H33.752l1.937 21.717l28.331 7.863l.063-.018z"/><path fill="#fff" d="m81.127 64.675l-1.666 18.522l-15.426 4.164v14.39l28.354-7.858l.208-2.337l2.406-26.881z"/><path fill="#ebebeb" d="M64.048 23.435v13.831H30.64l-.277-3.108l-.63-7.012l-.331-3.711zm-.047 27.996v13.831H48.792l-.277-3.108l-.631-7.012l-.33-3.711z"/></svg>',
@@ -358,8 +296,7 @@ const layout = {
   basePreset: "normal",
   avoidSplit: true,
   sections: defaultSections(),
-  blocks: {},
-  gaps: {}
+  blocks: {}
 };
 const session = { drawer: false };
 const photo = { src: null };
@@ -432,6 +369,68 @@ const resetBlocks = () => {
   layout.blocks = {};
 };
 const activeTemplate = () => resolveTemplate(page.url.searchParams.get("theme"));
+const figIcons = {
+  "pin": ["pin.svg", 7.96038, 9.8635],
+  "doc-lines": ["doc-lines.svg", 11.1916, 9.49161],
+  "cloud": ["cloud.svg", 11.375, 8.8437],
+  "sliders": ["sliders.svg", 10.1875, 10.1875],
+  "grip": ["grip.svg", 5.88714, 9.08714],
+  "id-card": ["id-card.svg", 9.85829, 9.85829],
+  "chevron-up": ["chevron-up.svg", 7.53843, 4.38843],
+  "chevron-down": ["chevron-down.svg", 7.53843, 4.38843],
+  "mail-lg": ["mail-lg.svg", 10.6166, 7.81662],
+  "phone-lg": ["phone-lg.svg", 9.22021, 9.20562],
+  "pin-lg": ["pin-lg.svg", 8.57272, 10.6222],
+  "globe-lg": ["globe-lg.svg", 10.6166, 10.6166],
+  "card-lg": ["card-lg.svg", 10.6166, 7.81662],
+  "link-lg": ["link-lg.svg", 10.6166, 5.0615],
+  "about": ["about.svg", 7.25829, 9.85829],
+  "code": ["code.svg", 8.55829, 8.55829],
+  "close": ["close.svg", 5.65382, 5.65382],
+  "plus-md": ["plus-md.svg", 6.87495, 6.87495],
+  "search": ["search.svg", 9.99516, 9.99516],
+  "briefcase": ["briefcase.svg", 9.85829, 8.93744],
+  "dots-v": ["dots-v.svg", 5.40829, 22.0083],
+  "bullet-handle": ["bullet-handle.svg", 9.85829, 13.8583],
+  "plus-sm": ["plus-sm.svg", 5.95829, 5.95829],
+  "plus-xs": ["plus-xs.svg", 6.41662, 6.41662],
+  "mortarboard": ["mortarboard.svg", 10.5749, 8.16243],
+  "folder": ["folder.svg", 9.85829, 7.25829],
+  "keyboard": ["keyboard.svg", 18.9014, 14.9014],
+  "phone": ["phone.svg", 8.56162, 8.54808],
+  "mail": ["mail.svg", 9.85829, 7.25829],
+  "card": ["card.svg", 9.85829, 7.25829],
+  "globe": ["globe.svg", 9.85829, 9.85829],
+  "arrow-up-right": ["arrow-up-right.svg", 6.82185, 6.82185],
+  "minus": ["minus.svg", 6.64996, 0.758312],
+  "fit-page": ["fit-page.svg", 9.85829, 7.25829],
+  "logo": ["logo.svg", 10.0499, 13.6499],
+  "caret-down": ["caret-down.svg", 7.06728, 4.11415],
+  "split": ["split.svg", 9.87495, 6.87495],
+  "tabbed": ["tabbed.svg", 11.375, 8.37495],
+  "zoom": ["zoom.svg", 9.99516, 9.99516],
+  "moon": ["moon.svg", 10.4948, 10.5012],
+  "ellipsis": ["ellipsis.svg", 8.62557, 1.73328],
+  "download": ["download.svg", 8.93328, 9.73328],
+  "user": ["user.svg", 8.93328, 8.67686]
+};
+Fig_icon[FILENAME] = "src/lib/ui/fig-icon.svelte";
+function Fig_icon($$renderer, $$props) {
+  $$renderer.component(
+    ($$renderer2) => {
+      let { name, scale = 1, class: className = "" } = $$props;
+      const icon = derived(() => figIcons[name]);
+      $$renderer2.push(`<span${attr_class(`fi ${stringify(className)}`)} aria-hidden="true"${attr_style(`--fi: url(/assets/${stringify(icon()[0])}); width: ${stringify(icon()[1] * scale)}px; height: ${stringify(icon()[2] * scale)}px;`)}>`);
+      push_element($$renderer2, "span", 17, 0);
+      $$renderer2.push(`</span>`);
+      pop_element();
+    },
+    Fig_icon
+  );
+}
+Fig_icon.render = function() {
+  throw new Error("Component.render(...) is no longer valid in Svelte 5. See https://svelte.dev/docs/svelte/v5-migration-guide#Components-are-no-longer-classes for more information");
+};
 export {
   CONTACT_META as C,
   DISPLAY_OPTIONS as D,
@@ -439,29 +438,29 @@ export {
   PRESETS as P,
   SPACING_LIMITS as S,
   activeTemplate as a,
-  data as b,
-  cardId as c,
+  setSectionRegion as b,
+  setSectionDisplay as c,
   demoState as d,
-  icons as e,
-  renderTypeOf as f,
-  sectionsFor as g,
-  setSectionRegion as h,
-  isStructuredLanguages as i,
-  setSectionDisplay as j,
-  keyOf as k,
+  deleteSection as e,
+  sectionById as f,
+  editorTitle as g,
+  isStructuredLanguages as h,
+  isDisplayable as i,
+  data as j,
+  sectionsFor as k,
   layout as l,
-  deleteSection as m,
-  normalizeContact as n,
-  sectionById as o,
-  photo as p,
-  editorTitle as q,
-  resumeTitle as r,
+  FONT_FAMILIES as m,
+  activePreset as n,
+  resetBlocks as o,
+  canNudge as p,
+  docStyle as q,
+  renderTypeOf as r,
   session as s,
-  isDisplayable as t,
+  normalizeContact as t,
   ui as u,
-  FONT_FAMILIES as v,
-  activePreset as w,
-  resetBlocks as x,
-  canNudge as y,
-  docStyle as z
+  cardId as v,
+  resumeTitle as w,
+  icons as x,
+  keyOf as y,
+  photo as z
 };

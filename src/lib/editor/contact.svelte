@@ -65,6 +65,26 @@
     e.preventDefault();
     moveContact(id, index + (e.key === "ArrowUp" ? -1 : 1));
   };
+  let touchDrag: { pointer: number; id: string; start: number } | null = null;
+  const startTouch = (e: PointerEvent, id: string) => {
+    if (e.pointerType !== "touch") return;
+    touchDrag = { pointer: e.pointerId, id, start: e.clientY };
+    e.currentTarget instanceof HTMLElement && e.currentTarget.setPointerCapture(e.pointerId);
+  };
+  const moveTouch = (e: PointerEvent) => {
+    if (!touchDrag || touchDrag.pointer !== e.pointerId || (!dragId && Math.abs(e.clientY - touchDrag.start) < 8)) return;
+    dragId = touchDrag.id;
+    overId = entries.find(({ id }) => {
+      const rect = rows[id]?.getBoundingClientRect();
+      return rect && e.clientY >= rect.top && e.clientY <= rect.bottom;
+    })?.id ?? null;
+  };
+  const finishTouch = (e: PointerEvent) => {
+    if (!touchDrag || touchDrag.pointer !== e.pointerId) return;
+    if (e.type === "pointerup" && overId && dragId) moveContact(dragId, entries.findIndex((item) => item.id === overId));
+    touchDrag = null;
+    dragId = overId = null;
+  };
 
   const onWindowDown = (e: PointerEvent) => {
     if (menuOpen && wrap && !wrap.contains(e.target as Node)) menuOpen = false;
@@ -103,9 +123,14 @@
             class="grip"
             draggable="true"
             aria-label="Reorder {nameOf(e)}. Drag, or use the up and down arrow keys."
-            ondragstart={(ev) => onDragStart(ev, e.id, rows[e.id]!)}
+            ondragstart={(ev) => { if (touchDrag) ev.preventDefault(); else onDragStart(ev, e.id, rows[e.id]!); }}
             ondragend={() => (dragId = overId = null)}
             onkeydown={(ev) => onGripKey(ev, e.id, i)}
+            onpointerdown={(ev) => startTouch(ev, e.id)}
+            onpointermove={moveTouch}
+            onpointerup={finishTouch}
+            onpointercancel={finishTouch}
+            onlostpointercapture={finishTouch}
           >
             <FigIcon name="grip" />
           </button>
@@ -192,4 +217,8 @@
   .contact-field { flex: 1; min-width: 0; }
   .contact-row > :global(.grip),
   .contact-row > :global(.icon-btn) { margin-bottom: 4px; }
+  @media (max-width: 767px) and (pointer: coarse) {
+    .contact-row > .grip { touch-action: none; min-width: 44px; min-height: 44px; }
+    .contact-row > :global(.icon-btn) { min-width: 44px; }
+  }
 </style>

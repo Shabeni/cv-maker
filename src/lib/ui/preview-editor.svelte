@@ -17,8 +17,9 @@
     wrap: HTMLElement | null;
     /** Current preview scale (1 = 100%). */
     scale: number;
+    mobile?: boolean;
   }
-  let { canvas, wrap, scale }: Props = $props();
+  let { canvas, wrap, scale, mobile = false }: Props = $props();
 
   /* ── Geometry plumbing ────────────────────────────────── */
   let tick = $state(0);
@@ -93,7 +94,7 @@
   $effect(() => {
     if (!canvas) return;
     const onMove = (e: PointerEvent) => {
-      if (dragging) return;
+      if (dragging || mobile) return;
       const t = e.target as Element;
       holdHover();
       const d = doc();
@@ -210,6 +211,31 @@
     };
   };
 
+  const mobileBarStyle = $derived.by(() => {
+    tick;
+    if (!mobile) return "";
+    const viewport = window.visualViewport;
+    const height = viewport?.height ?? window.innerHeight;
+    const bottom = Math.max(0, window.innerHeight - (height + (viewport?.offsetTop ?? 0)));
+    // Leave room for the tab strip only when the keyboard isn't covering it.
+    return bottom > 60
+      ? `bottom:${bottom + 8}px;`
+      : `bottom:calc(${bottom + 69}px + env(safe-area-inset-bottom));`;
+  });
+
+  $effect(() => {
+    if (!mobile) return;
+    const viewport = window.visualViewport;
+    viewport?.addEventListener("resize", schedule);
+    viewport?.addEventListener("scroll", schedule);
+    window.addEventListener("scroll", schedule, { passive: true });
+    return () => {
+      viewport?.removeEventListener("resize", schedule);
+      viewport?.removeEventListener("scroll", schedule);
+      window.removeEventListener("scroll", schedule);
+    };
+  });
+
   /* ── Section toolbar ──────────────────────────────────── */
   let renameFor = $state<string | null>(null);
   let renameDraft = $state("");
@@ -309,7 +335,7 @@
   const zones = $derived.by<Zone[]>(() => {
     tick;
     const d = doc();
-    if (!d || !wrap) return [];
+    if (!d || !wrap || mobile) return [];
     const out: Zone[] = [];
     d.querySelectorAll<HTMLElement>("[data-gap]").forEach((el) => {
       const prev = el.previousElementSibling as HTMLElement | null;
@@ -385,15 +411,16 @@
   {/if}
 
   <!-- Block toolbar -->
-  {#if selBox && metrics}
+  {#if selBox && metrics && (!mobile || !session.drawer)}
     {@const pos = barPos(selBox, barH)}
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <div
       class="edit-bar"
+      class:touch-toolbar={mobile}
       role="toolbar"
       tabindex="-1"
       aria-label="Edit {selLabel}"
-      style="left:{pos.left}px;top:{pos.top}px;max-width:{Math.max(120, usableW - 16)}px;"
+      style={mobile ? mobileBarStyle : `left:${pos.left}px;top:${pos.top}px;max-width:${Math.max(120, usableW - 16)}px;`}
       bind:clientWidth={barW}
       bind:clientHeight={barH}
       onpointerenter={holdHover}
@@ -440,6 +467,11 @@
       <button type="button" class="tb" disabled={!metrics.edited} onclick={() => resetBlock(metrics.id)}>
         <i class="i-tabler:restore" style="margin-right: 4px;"></i>Reset this block
       </button>
+      {#if mobile}
+        <button type="button" class="tb" aria-label="Close formatting toolbar" onclick={() => (session.selected = null)}>
+          <i class="i-tabler:x" aria-hidden="true"></i>
+        </button>
+      {/if}
     </div>
   {/if}
 
@@ -525,3 +557,16 @@
     </div>
   {/if}
 </div>
+
+<style>
+  .touch-toolbar {
+    position: fixed; inset-inline: max(8px, env(safe-area-inset-left)) max(8px, env(safe-area-inset-right));
+    justify-content: flex-start; gap: 3px; padding: 5px; max-height: 45dvh; overflow-y: auto;
+  }
+  .touch-toolbar :is(.tb, select, .tb-size) { min-height: 44px; min-width: 44px; }
+  .touch-toolbar .tb-size { align-items: center; }
+  .touch-toolbar .tb-size input { width: 3ch; font-size: 16px; }
+  .touch-toolbar .tb-tag { max-width: 100px; overflow: hidden; text-overflow: ellipsis; }
+  .touch-toolbar .tb-sep { margin-inline: 1px; }
+  .touch-toolbar :global(.color-trigger) { min-height: 44px; min-width: 44px; }
+</style>

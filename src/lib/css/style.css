@@ -941,9 +941,17 @@ input[type="checkbox"] { accent-color: var(--fg); cursor: pointer; }
   .ed-grid { grid-template-columns: 1fr; }
   .ed-span-2 { grid-column: span 1; }
 }
-@media (max-width: 767px) {
-  body { overflow: auto !important; }
+@media screen and (max-width: 767px) {
+  body { overflow: auto; }
   .hide-on-mobile { display: none !important; }
+  body:has(.drawer.is-sheet.is-open) { overflow: hidden; }
+  .cv-dialog { max-height: calc(100dvh - 32px - env(safe-area-inset-bottom)); overflow-y: auto; }
+  .cv-dialog-actions :is(button, .chip) { min-height: 44px; }
+  .panel .menu-item, .panel .ed-add { min-height: 44px; }
+  .panel .menu { max-height: min(410px, 53dvh); overflow-y: auto; overscroll-behavior: contain; }
+  .panel :is(input.input, textarea.input, input.ed-inline, input.title-input, select.input) { font-size: 16px; }
+  .panel .ed-section-head > .icon-btn, .panel .ed-section-head > .menu-wrap .icon-btn { min-height: 44px; }
+  .panel .contact-row > .icon-btn { min-height: 44px; }
 }
 
 /* Entry-card header: the title input takes the free space, the tools hug the right edge */

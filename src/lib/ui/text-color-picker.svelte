@@ -33,10 +33,13 @@
     if (!open || !trigger || !panel) return;
     const b = trigger.getBoundingClientRect();
     const width = panel.offsetWidth, height = panel.offsetHeight;
-    const vw = document.documentElement.clientWidth, vh = document.documentElement.clientHeight;
-    const y = b.bottom + 8 + height <= vh - 8 ? b.bottom + 8 : b.top - height - 8;
-    panel.style.left = `${Math.max(8, Math.min(b.left, vw - width - 8))}px`;
-    panel.style.top = `${Math.max(8, Math.min(y, vh - height - 8))}px`;
+    const v = window.visualViewport;
+    const left = v?.offsetLeft ?? 0, top = v?.offsetTop ?? 0;
+    const right = left + (v?.width ?? document.documentElement.clientWidth);
+    const bottom = top + (v?.height ?? document.documentElement.clientHeight);
+    const y = b.bottom + 8 + height <= bottom - 8 ? b.bottom + 8 : b.top - height - 8;
+    panel.style.left = `${Math.max(left + 8, Math.min(b.left, right - width - 8))}px`;
+    panel.style.top = `${Math.max(top + 8, Math.min(y, bottom - height - 8))}px`;
   }
 
   function close(restoreFocus = false) {
@@ -98,11 +101,15 @@
     window.addEventListener("keydown", escape, true);
     window.addEventListener("scroll", position, true);
     window.addEventListener("resize", position);
+    window.visualViewport?.addEventListener("resize", position);
+    window.visualViewport?.addEventListener("scroll", position);
     return () => {
       window.removeEventListener("pointerdown", outside, true);
       window.removeEventListener("keydown", escape, true);
       window.removeEventListener("scroll", position, true);
       window.removeEventListener("resize", position);
+      window.visualViewport?.removeEventListener("resize", position);
+      window.visualViewport?.removeEventListener("scroll", position);
     };
   });
 </script>
@@ -162,4 +169,10 @@
   input[type="color"] { width: 28px; height: 28px; padding: 2px; border: 1px solid #555; border-radius: 3px; cursor: pointer; }
   .notice { display: flex; gap: 5px; align-items: center; margin: 7px 0 0; color: #f7c979; }
   @media print { .cv-color-picker { display: none; } }
+  @media (max-width: 767px) {
+    .palette { grid-template-columns: repeat(5, 1fr); }
+    .palette button, .custom input { min-height: 44px; }
+    .custom input[type="color"] { width: 44px; }
+    .hex { font-size: 16px; }
+  }
 </style>
