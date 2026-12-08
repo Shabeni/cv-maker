@@ -152,6 +152,7 @@ declare module '$env/static/private' {
 	export const CLAUDE_DEFAULT_LABEL: string;
 	export const PAYLOAD_CLI_JSON: string;
 	export const CONTROLLER_HTTP_PORT: string;
+	export const FIGMA_MAKE_AUTO_COMMIT_FLAG: string;
 	export const CLOUDFLARE_COUNTRY_A2: string;
 	export const SANDBOXD_SNAPSHOT_STATE_ROOT: string;
 	export const npm_config_node_gyp: string;
@@ -386,6 +387,7 @@ declare module '$env/dynamic/private' {
 		CLAUDE_DEFAULT_LABEL: string;
 		PAYLOAD_CLI_JSON: string;
 		CONTROLLER_HTTP_PORT: string;
+		FIGMA_MAKE_AUTO_COMMIT_FLAG: string;
 		CLOUDFLARE_COUNTRY_A2: string;
 		SANDBOXD_SNAPSHOT_STATE_ROOT: string;
 		npm_config_node_gyp: string;
