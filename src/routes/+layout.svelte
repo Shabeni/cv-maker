@@ -7,11 +7,14 @@
 
   import Navbar from "$lib/ui/navbar.svelte";
   import { demoState } from "$lib/state/index.svelte";
+  import { page } from "$app/state";
+  import { base } from "$app/paths";
 
   let { children } = $props();
+  const printing = $derived(page.url.pathname === `${base}/print`);
 
   setTimeout(() => {
-    demoState.fill();
+    if (!printing) demoState.fill();
   }, 0);
 </script>
 
@@ -19,5 +22,5 @@
   <link rel="icon" href={favicon} />
 </svelte:head>
 
-<Navbar />
+{#if !printing}<Navbar />{/if}
 {@render children()}

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tick } from "svelte";
   import FigIcon from "./fig-icon.svelte";
   import { paper } from "./paper.svelte";
   import {
@@ -10,6 +11,8 @@
   import { activeTemplate } from "$lib/templates/active.svelte";
   import ConfirmDialog from "$lib/editor/confirm-dialog.svelte";
 
+  let { mobile = false }: { mobile?: boolean } = $props();
+  let panel = $state<HTMLElement | null>(null);
   const tpl = $derived(activeTemplate());
   // The original templates have no font of their own: "template" shows as Instrument Sans there.
   const fontOn = (key: FontKey) =>
@@ -25,18 +28,48 @@
 
   const preset = $derived(activePreset());
   const overflow = $derived(paper.pages > 1);
-  const hasBlockEdits = $derived(Object.keys(layout.blocks).length > 0 || Object.keys(layout.gaps).length > 0);
+  const hasBlockEdits = $derived(Object.keys(layout.blocks).length > 0);
 
   $effect(() => {
-    if (session.drawer) closeBtn?.focus();
+    if (!session.drawer) return;
+    const previous = document.activeElement as HTMLElement | null;
+    closeBtn?.focus({ preventScroll: true });
+    if (mobile) return () => { if (previous?.isConnected) previous.focus({ preventScroll: true }); };
   });
 
+  let dragStart: number | null = null;
+  let moved = false;
+  let dragOffset = $state(0);
+  let dragging = $state(false);
+
+  const close = () => { session.drawer = false; };
+  const finishDrag = (event: PointerEvent) => {
+    if (dragStart === null) return;
+    if (event.type === "pointerup" && dragOffset > 64) close();
+    dragStart = null;
+    dragOffset = 0;
+    dragging = false;
+  };
+  const handleKey = (event: KeyboardEvent) => {
+    if (!session.drawer || event.defaultPrevented || confirmResetEdits) return;
+    if (event.key === "Escape") close();
+    if (!mobile || event.key !== "Tab") return;
+    const items = panel?.querySelectorAll<HTMLElement>("button:not(:disabled), input:not(:disabled), select:not(:disabled), a[href]");
+    const first = items?.[0], last = items?.[items.length - 1], active = document.activeElement;
+    if (event.shiftKey && (active === first || !panel?.contains(active))) { event.preventDefault(); last?.focus(); }
+    else if (!event.shiftKey && (active === last || !panel?.contains(active))) { event.preventDefault(); first?.focus(); }
+  };
+
+  const restoreResetFocus = () => {
+    confirmResetEdits = false;
+    if (mobile) void tick().then(() => closeBtn?.focus({ preventScroll: true }));
+  };
   const isMargin = (k: SpacingKey) => k === "mt" || k === "mb" || k === "ml" || k === "mr";
   const isBase = (k: SpacingKey) => layout.spacing[k] === PRESETS[layout.basePreset][k];
   const onNumber = (k: SpacingKey, e: Event) => setSpacing(k, parseFloat((e.target as HTMLInputElement).value));
 </script>
 
-<svelte:window onkeydown={(e) => e.key === "Escape" && session.drawer && !e.defaultPrevented && (session.drawer = false)} />
+<svelte:window onkeydown={handleKey} />
 
 {#snippet row(label: string, key: SpacingKey, unit: string)}
   {@const [min, max, step] = SPACING_LIMITS[key]}
@@ -74,13 +107,41 @@
   </div>
 {/snippet}
 
+{#if mobile && session.drawer}
+  <button type="button" class="sheet-backdrop no-print" aria-label="Dismiss Customize" tabindex="-1" onclick={close}></button>
+{/if}
+
 <aside
   class="drawer edit-chrome no-print"
   class:is-open={session.drawer}
+  class:is-sheet={mobile}
+  class:is-dragging={dragging}
+  style:--sheet-drag={mobile ? `${dragOffset}px` : undefined}
+  role={mobile ? "dialog" : undefined}
+  aria-modal={mobile && session.drawer ? "true" : undefined}
   aria-label="Customize resume"
   id="customize-panel"
-  inert={!session.drawer}
+  inert={!session.drawer || (mobile && confirmResetEdits)}
+  bind:this={panel}
 >
+  {#if mobile}
+    <button type="button" class="sheet-handle" aria-label="Dismiss Customize sheet"
+      onpointerdown={(e) => {
+        moved = false;
+        dragStart = e.clientY;
+        dragging = true;
+        e.currentTarget.setPointerCapture(e.pointerId);
+      }}
+      onpointermove={(e) => {
+        if (dragStart === null) return;
+        const delta = e.clientY - dragStart;
+        if (Math.abs(delta) > 6) moved = true;
+        dragOffset = Math.max(0, delta);
+      }}
+      onpointerup={finishDrag} onpointercancel={finishDrag} onlostpointercapture={finishDrag}
+      onclick={(e) => { if (!moved || e.detail === 0) close(); }}
+    ><span></span></button>
+  {/if}
   <header class="drawer-head">
     <h2 class="panel-title" style="font-size: 18px;">
       <FigIcon name="sliders" />
@@ -98,7 +159,7 @@
         class="icon-btn"
         bind:this={closeBtn}
         aria-label="Close customize panel"
-        onclick={() => (session.drawer = false)}
+        onclick={close}
       >
         <FigIcon name="close" scale={1.4} />
       </button>
@@ -253,6 +314,41 @@
   title="Reset all preview edits?"
   message="This restores the template formatting for every block. Your CV content and spacing settings are kept."
   confirmLabel="Reset all edits"
-  oncancel={() => (confirmResetEdits = false)}
-  onconfirm={() => { resetBlocks(); confirmResetEdits = false; }}
+  oncancel={restoreResetFocus}
+  onconfirm={() => { resetBlocks(); restoreResetFocus(); }}
 />
+
+<style>
+  .sheet-backdrop { position: fixed; inset: 0; z-index: 79; background: #0008; }
+  .is-sheet {
+    z-index: 80; inset: auto 0 0; width: 100%; max-width: none; height: 80dvh;
+    border: 1px solid var(--border); border-bottom: 0; border-radius: 16px 16px 0 0;
+    box-shadow: 0 -12px 36px #0004; transform: translateY(100%);
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+    background: var(--surface-1); overflow: hidden;
+  }
+  .is-sheet.is-open { transform: translateY(var(--sheet-drag, 0)); }
+  .is-sheet.is-dragging { transition: none; }
+  .sheet-handle { min-height: 44px; flex: none; display: grid; place-items: center; touch-action: none; background: var(--surface-2); }
+  .sheet-handle span { width: 36px; height: 4px; border-radius: 8px; background: var(--muted-fg); opacity: .55; }
+  .is-sheet .drawer-head { padding-block: 0 8px; flex: none; }
+  .is-sheet .drawer-body { overscroll-behavior: contain; }
+  .is-sheet .drawer-foot { padding-bottom: calc(8px + env(safe-area-inset-bottom)); flex: none; }
+  .is-sheet :is(button, input) { min-height: 44px; }
+  .is-sheet .icon-btn { min-width: 44px; }
+  .is-sheet .num { font-size: 16px; }
+  .is-sheet .switch { width: 44px; height: 44px; border: 0; background: transparent; }
+  .is-sheet .switch::before {
+    content: ""; position: absolute; left: 7px; top: 13px; width: 30px; height: 18px;
+    border: 1px solid var(--border-strong); border-radius: 9px; background: var(--surface-3);
+  }
+  .is-sheet .switch::after { left: 10px; top: 16px; }
+  .is-sheet .switch[aria-checked="true"] { background: transparent; }
+  .is-sheet .switch[aria-checked="true"]::before { background: var(--solid-bg); }
+  @media (max-width: 365px) {
+    .is-sheet .warn-chip { white-space: normal; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .is-sheet { transition: none; }
+  }
+</style>
