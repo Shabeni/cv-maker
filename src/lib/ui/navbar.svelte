@@ -276,7 +276,9 @@
     .customize-label { display: none; }
   }
 
-  @media (max-width: 767px) {
+  @media screen and (max-width: 767px),
+         screen and (max-width: 768px) and (pointer: coarse),
+         screen and (max-width: 1024px) and (max-height: 500px) and (pointer: coarse) {
     .topbar {
       grid-template-columns: minmax(0, 1fr) auto; gap: 8px;
       padding: env(safe-area-inset-top) max(8px, env(safe-area-inset-right)) 0 max(8px, env(safe-area-inset-left));

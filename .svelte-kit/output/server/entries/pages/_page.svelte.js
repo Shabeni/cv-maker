@@ -2338,8 +2338,11 @@ function Ui($$renderer, $$props) {
       let isMobile = false;
       let canvasEl = null;
       let wrapEl = null;
-      const fitScale = derived(() => 0.45);
-      const mobileScale = derived(() => fitScale());
+      let paperWidth = 0;
+      let paperHeight = 0;
+      const mobileScale = derived(
+        () => 1
+      );
       const effectiveMode = derived(() => ui.mode);
       prevent_snippet_stringification(tabs);
       function tabs($$renderer3, compact) {
@@ -2352,15 +2355,15 @@ function Ui($$renderer, $$props) {
         for (let $$index = 0, $$length = each_array.length; $$index < $$length; $$index++) {
           let tab = each_array[$$index];
           $$renderer3.push(`<button type="button"${attr_class("seg-btn svelte-wyi3oq", void 0, { "tab-fill": compact })}${attr("aria-pressed", mobileTab === tab.id)}>`);
-          push_element($$renderer3, "button", 75, 4);
+          push_element($$renderer3, "button", 85, 4);
           if (tab.id === "edit") {
             $$renderer3.push(`<!--[0--><i class="i-fa-regular:edit">`);
-            push_element($$renderer3, "i", 90, 29);
+            push_element($$renderer3, "i", 100, 29);
             $$renderer3.push(`</i>`);
             pop_element();
           } else {
             $$renderer3.push(`<!--[-1--><i class="i-fluent:eye-28-regular">`);
-            push_element($$renderer3, "i", 90, 69);
+            push_element($$renderer3, "i", 100, 69);
             $$renderer3.push(`</i>`);
             pop_element();
           }
@@ -2371,12 +2374,12 @@ function Ui($$renderer, $$props) {
       }
       if (effectiveMode() === "split") {
         $$renderer2.push(`<!--[0--><div class="workspace-split" style="display: grid; grid-template-columns: minmax(360px, var(--panel-w)) minmax(0, 1fr); height: calc(100dvh - var(--topbar-h)); overflow: hidden;">`);
-        push_element($$renderer2, "div", 98, 2);
+        push_element($$renderer2, "div", 108, 2);
         $$renderer2.push(`<aside class="panel" style="height: 100%;" aria-label="Editor">`);
-        push_element($$renderer2, "aside", 108, 4);
+        push_element($$renderer2, "aside", 118, 4);
         Panel_header($$renderer2);
         $$renderer2.push(`<!----> <div class="scrollbar" style="flex: 1; min-height: 0; overflow-y: auto;">`);
-        push_element($$renderer2, "div", 110, 6);
+        push_element($$renderer2, "div", 120, 6);
         Editor($$renderer2);
         $$renderer2.push(`<!----></div>`);
         pop_element();
@@ -2385,11 +2388,11 @@ function Ui($$renderer, $$props) {
         $$renderer2.push(`<!----></aside>`);
         pop_element();
         $$renderer2.push(` <div${attr_class("canvas-wrap", void 0, { "drawer-open": session.drawer })}>`);
-        push_element($$renderer2, "div", 117, 4);
+        push_element($$renderer2, "div", 127, 4);
         $$renderer2.push(`<div class="canvas scrollbar">`);
-        push_element($$renderer2, "div", 118, 6);
+        push_element($$renderer2, "div", 128, 6);
         $$renderer2.push(`<div class="doc" id="resume"${attr("data-avoid-split", layout.avoidSplit)}${attr_style(`scale: ${stringify(ui.viewScale / 100)}; ${stringify(docStyle())}`)}>`);
-        push_element($$renderer2, "div", 119, 8);
+        push_element($$renderer2, "div", 129, 8);
         children?.($$renderer2);
         $$renderer2.push(`<!----></div>`);
         pop_element();
@@ -2405,12 +2408,12 @@ function Ui($$renderer, $$props) {
         pop_element();
       } else {
         $$renderer2.push(`<!--[-1--><div${attr_class("workspace-tab svelte-wyi3oq", void 0, { "mobile-workspace": isMobile })}${attr("inert", isMobile, true)}${attr_style(` min-height: calc(100dvh - var(--topbar-h)); background: var(--page-bg); padding-bottom: ${"0"}; `)}>`);
-        push_element($$renderer2, "div", 135, 2);
+        push_element($$renderer2, "div", 145, 2);
         {
           $$renderer2.push(`<!--[0--><div class="no-print" style="display: flex; justify-content: center; padding: 16px 16px 0;">`);
-          push_element($$renderer2, "div", 147, 6);
+          push_element($$renderer2, "div", 157, 6);
           $$renderer2.push(`<div class="seg" role="group" aria-label="View">`);
-          push_element($$renderer2, "div", 148, 8);
+          push_element($$renderer2, "div", 158, 8);
           tabs($$renderer2, false);
           $$renderer2.push(`<!----></div>`);
           pop_element();
@@ -2420,7 +2423,7 @@ function Ui($$renderer, $$props) {
         $$renderer2.push(`<!--]--> `);
         {
           $$renderer2.push(`<!--[0--><div class="panel" style="max-width: 720px; margin: 16px auto; border: 1px solid var(--border); border-radius: var(--radius-card); overflow: clip;">`);
-          push_element($$renderer2, "div", 155, 6);
+          push_element($$renderer2, "div", 165, 6);
           Panel_header($$renderer2);
           $$renderer2.push(`<!----> `);
           Editor($$renderer2);
@@ -2433,13 +2436,21 @@ function Ui($$renderer, $$props) {
           "actual-size": isMobile,
           "drawer-open": session.drawer
         })}${attr_style(`min-height: calc(100dvh - var(--topbar-h) - ${"64px"}); margin-top: ${"16px"};`)}>`);
-        push_element($$renderer2, "div", 161, 4);
+        push_element($$renderer2, "div", 171, 4);
         $$renderer2.push(`<div class="canvas scrollbar svelte-wyi3oq"${attr_style("", { padding: "16px 16px 96px" })}>`);
-        push_element($$renderer2, "div", 170, 6);
-        $$renderer2.push(`<div class="doc svelte-wyi3oq" id="resume"${attr("data-avoid-split", layout.avoidSplit)}${attr_style(`scale: ${stringify(ui.viewScale / 100)}; --mobile-paper-scale:${stringify(mobileScale())}; transform-origin: top center; ${stringify(docStyle())}`)}>`);
-        push_element($$renderer2, "div", 171, 8);
+        push_element($$renderer2, "div", 180, 6);
+        $$renderer2.push(`<div class="paper-frame svelte-wyi3oq"${attr_style("", {
+          "--fitted-width": `${paperWidth * mobileScale()}px`,
+          "--fitted-height": `${paperHeight * mobileScale()}px`,
+          "--paper-scale": mobileScale()
+        })}>`);
+        push_element($$renderer2, "div", 181, 8);
+        $$renderer2.push(`<div class="doc svelte-wyi3oq" id="resume"${attr("data-avoid-split", layout.avoidSplit)}${attr_style(`${`scale:${ui.viewScale / 100};`} ${docStyle()}`)}>`);
+        push_element($$renderer2, "div", 186, 10);
         children?.($$renderer2);
         $$renderer2.push(`<!----></div>`);
+        pop_element();
+        $$renderer2.push(`</div>`);
         pop_element();
         $$renderer2.push(`</div>`);
         pop_element();
