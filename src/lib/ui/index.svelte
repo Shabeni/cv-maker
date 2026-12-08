@@ -18,9 +18,11 @@
   let isMobile = $state(false);
   let canvasEl = $state<HTMLElement | null>(null);
   let wrapEl = $state<HTMLElement | null>(null);
+  let paperEl = $state<HTMLElement | null>(null);
   let canvasWidth = $state(0);
-  const fitScale = $derived(canvasWidth ? Math.min(1, Math.max(1, canvasWidth - 24) / (210 * 96 / 25.4)) : 0.45);
-  const mobileScale = $derived(ui.mobileActualSize ? 1 : fitScale);
+  let paperWidth = $state(0);
+  let paperHeight = $state(0);
+  const mobileScale = $derived(ui.mobileActualSize || !paperWidth ? 1 : Math.min(1, Math.max(1, canvasWidth) / paperWidth));
   let editsLoaded = $state(false);
 
   onMount(() => {
@@ -33,7 +35,7 @@
   });
 
   onMount(() => {
-    const mq = window.matchMedia("(max-width: 767px)");
+    const mq = window.matchMedia("(max-width: 767px), (max-width: 768px) and (pointer: coarse), (max-width: 1024px) and (max-height: 500px) and (pointer: coarse)");
     const update = () => {
       isMobile = mq.matches;
       if (isMobile) {
@@ -50,16 +52,24 @@
   const effectiveMode = $derived(isMobile ? "tab" : ui.mode);
 
   $effect(() => {
-    if (!isMobile || !canvasEl || mobileTab !== "preview") return;
+    if (!isMobile || !canvasEl || !paperEl || mobileTab !== "preview") return;
     const canvas = canvasEl;
-    const measure = () => { canvasWidth = canvas.clientWidth; };
-    // Scaling the paper changes the canvas height. Apply width changes outside observer delivery.
+    const paper = paperEl;
+    const measure = () => {
+      const canvasStyle = getComputedStyle(canvas);
+      const paperStyle = getComputedStyle(paper);
+      canvasWidth = canvas.clientWidth - parseFloat(canvasStyle.paddingLeft) - parseFloat(canvasStyle.paddingRight);
+      paperWidth = parseFloat(paperStyle.width);
+      paperHeight = parseFloat(paperStyle.height);
+    };
+    // Reserve the transformed height without changing the paper's A4 layout.
     let frame = 0;
     const observer = new ResizeObserver(() => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(measure);
     });
     observer.observe(canvas);
+    observer.observe(paper);
     measure();
     return () => { observer.disconnect(); cancelAnimationFrame(frame); };
   });
@@ -167,15 +177,22 @@
       bind:this={wrapEl}
       style="min-height: calc(100dvh - var(--topbar-h) - {isMobile ? '72px' : '64px'}); margin-top: {isMobile ? '0' : '16px'};"
     >
-      <div class="canvas scrollbar" style:padding={isMobile ? "12px 12px 16px" : "16px 16px 96px"} bind:this={canvasEl}>
-        <div
-          class="doc"
-          id="resume"
-          use:measurePaper
-          data-avoid-split={layout.avoidSplit}
-          style="scale: {isMobile ? 1 : ui.viewScale / 100}; --mobile-paper-scale:{mobileScale}; transform-origin: top center; {docStyle()}"
+      <div class="canvas scrollbar" style:padding={isMobile ? undefined : "16px 16px 96px"} bind:this={canvasEl}>
+        <div class="paper-frame"
+          style:--fitted-width={`${paperWidth * mobileScale}px`}
+          style:--fitted-height={`${paperHeight * mobileScale}px`}
+          style:--paper-scale={mobileScale}
         >
-          {@render children?.()}
+          <div
+            class="doc"
+            id="resume"
+            bind:this={paperEl}
+            use:measurePaper
+            data-avoid-split={layout.avoidSplit}
+            style={`${isMobile ? "" : `scale:${ui.viewScale / 100};`} ${docStyle()}`}
+          >
+            {@render children?.()}
+          </div>
         </div>
       </div>
       {#if mobileTab === "preview"}
@@ -208,11 +225,38 @@
     padding: 8px max(8px, env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
     background: var(--surface-1); border-top: 1px solid var(--border);
   }
+  /* Only the mobile screen preview needs a box; desktop and print keep their original flow. */
+  .paper-frame { display: contents; }
   @media screen {
     .mobile-workspace { min-width: 0; }
     .mobile-paper { height: auto; min-width: 0; }
-    .mobile-paper .canvas { height: auto; overflow-x: clip; overflow-y: visible; }
+    .mobile-paper .canvas {
+      height: auto;
+      justify-content: flex-start;
+      overflow-x: clip;
+      overflow-y: visible;
+      padding: 12px max(12px, env(safe-area-inset-right)) 16px max(12px, env(safe-area-inset-left));
+    }
     .mobile-paper.actual-size .canvas { overflow-x: auto; }
-    .mobile-paper .doc { zoom: var(--mobile-paper-scale); transition: none; }
+    .mobile-paper .paper-frame {
+      display: block;
+      position: relative;
+      flex: none;
+      width: var(--fitted-width);
+      height: var(--fitted-height);
+      margin-inline: auto;
+      overflow: hidden;
+      overflow: clip;
+    }
+    .mobile-paper .doc {
+      position: absolute;
+      inset: 0 auto auto 0;
+      transform: scale(var(--paper-scale));
+      transform-origin: top left;
+      transition: none;
+      /* Safari must not enlarge the text independently of the fixed A4 line boxes. */
+      -webkit-text-size-adjust: none;
+      text-size-adjust: none;
+    }
   }
 </style>
