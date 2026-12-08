@@ -26,7 +26,7 @@ export const options = {
 		app: ({ head, body, assets, nonce, env }) => "<!doctype html>\n<html lang=\"en\">\n\t<head>\n\t\t<meta charset=\"utf-8\" />\n\t\t<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\" />\n    <title>cv-maker</title>\n\n    <!-- Theme init: system preference → localStorage override.\n         Runs before paint to prevent flash. No CDN required. -->\n    <script>\n      (function () {\n        var stored = localStorage.getItem('theme');\n        var preferred = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';\n        var theme = stored || preferred;\n        document.documentElement.className = theme;\n      })();\n    </script>\n\n\t\t" + head + "\n\t</head>\n\t<body data-sveltekit-preload-data=\"hover\">\n\t\t<div style=\"display: contents\">" + body + "</div>\n\t</body>\n</html>\n",
 		error
 	},
-	version_hash: "fsebwa"
+	version_hash: "1w3ioew"
 };
 
 export async function get_hooks() {
